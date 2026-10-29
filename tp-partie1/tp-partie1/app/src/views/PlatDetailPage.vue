@@ -14,9 +14,14 @@
         <ion-spinner />
       </div>
 
-      <ion-text v-else-if="erreur" color="danger">
-        <p class="ion-text-center">{{ erreur }}</p>
-      </ion-text>
+      <div v-else-if="erreur">
+        <ion-text color="danger">
+          <p class="ion-text-center">{{ erreur }}</p>
+        </ion-text>
+        <ion-button expand="block" @click="retournerAuMenu">
+          Retour au menu
+        </ion-button>
+      </div>
 
       <ion-card v-else-if="plat">
         <ion-card-header>
@@ -38,18 +43,24 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
+import { useIonRouter } from '@ionic/vue';
 import {
   IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
-  IonContent, IonSpinner, IonText, IonCard, IonCardHeader, IonCardSubtitle,
+  IonContent, IonSpinner, IonText, IonButton, IonCard, IonCardHeader, IonCardSubtitle,
   IonCardTitle, IonCardContent,
 } from '@ionic/vue';
 import api from '@/services/api';
 import { formatAriary } from '@/utils/format';
 
 const route = useRoute();
+const ionRouter = useIonRouter();
 const plat = ref(null);
 const chargement = ref(true);
 const erreur = ref(null);
+
+function retournerAuMenu() {
+  ionRouter.navigate('/tabs/menu', 'back', 'replace');
+}
 
 async function charger() {
   try {
