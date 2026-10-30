@@ -54,11 +54,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
   IonList, IonItem, IonLabel, IonSpinner, IonText, IonButton, IonBadge, IonSearchbar,
-  IonRefresher, IonRefresherContent,
+  IonRefresher, IonRefresherContent, onIonViewWillEnter, onIonViewDidLeave,
 } from '@ionic/vue';
 import api from '@/services/api';
 import { formatAriary } from '@/utils/format';
@@ -92,4 +92,8 @@ async function rafraichir(event) {
 }
 
 onMounted(charger);
+onMounted(() => console.log('MENU onMounted'));
+onUnmounted(() => console.log('MENU onUnmounted'));
+onIonViewWillEnter(() => console.log('MENU ionViewWillEnter'));
+onIonViewDidLeave(() => console.log('MENU ionViewDidLeave'));
 </script>
