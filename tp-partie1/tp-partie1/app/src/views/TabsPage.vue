@@ -14,6 +14,9 @@
         <ion-tab-button tab="panier" href="/tabs/panier">
           <ion-icon :icon="cartOutline" />
           <ion-label>Panier</ion-label>
+          <ion-badge v-if="nombreArticles > 0" color="secondary">
+            {{ nombreArticles }}
+          </ion-badge>
         </ion-tab-button>
 
         <ion-tab-button tab="commandes" href="/tabs/commandes">
@@ -27,6 +30,9 @@
 </template>
 
 <script setup>
-import { IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/vue';
+import { IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel, IonBadge } from '@ionic/vue';
 import { restaurantOutline, cartOutline, receiptOutline } from 'ionicons/icons';
+import { usePanier } from '@/composables/usePanier';
+
+const { nombreArticles } = usePanier();
 </script>
