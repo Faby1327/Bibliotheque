@@ -44,8 +44,15 @@
               <strong>{{ formatAriary(plat.prix) }}</strong>
             </ion-text>
             <ion-badge v-if="!plat.disponible" color="medium">Épuisé</ion-badge>
-
           </ion-label>
+          <ion-button
+            slot="end"
+            fill="clear"
+            :disabled="!plat.disponible"
+            @click.stop.prevent="ajouterAuPanier(plat)"
+          >
+            <ion-icon slot="icon-only" :icon="addCircleOutline" />
+          </ion-button>
         </ion-item>
       </ion-list>
       <p v-else class="ion-text-center ion-padding">Aucun plat ne correspond.</p>
@@ -58,20 +65,36 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
   IonList, IonItem, IonLabel, IonSpinner, IonText, IonButton, IonBadge, IonSearchbar,
-  IonRefresher, IonRefresherContent, onIonViewWillEnter, onIonViewDidLeave,
+  IonIcon, IonRefresher, IonRefresherContent, toastController,
+  onIonViewWillEnter, onIonViewDidLeave,
 } from '@ionic/vue';
+import { addCircleOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { formatAriary } from '@/utils/format';
+import { usePanier } from '@/composables/usePanier';
 
 const plats = ref([]);
 const recherche = ref('');
 const chargement = ref(true);
 const erreur = ref(null);
+const { ajouter } = usePanier();
 
 const platsFiltres = computed(() => {
   const texte = recherche.value.trim().toLowerCase();
   return plats.value.filter((plat) => plat.nom.toLowerCase().includes(texte));
 });
+
+async function ajouterAuPanier(plat) {
+  ajouter(plat);
+
+  const toast = await toastController.create({
+    message: `${plat.nom} ajouté au panier`,
+    duration: 1500,
+    position: 'top',
+    color: 'secondary',
+  });
+  await toast.present();
+}
 
 async function charger() {
   chargement.value = true;

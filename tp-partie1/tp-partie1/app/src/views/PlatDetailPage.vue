@@ -34,6 +34,13 @@
           <ion-text color="primary">
             <strong>{{ formatAriary(plat.prix) }}</strong>
           </ion-text>
+          <ion-button
+            expand="block"
+            :disabled="!plat.disponible"
+            @click="ajouterAuPanier"
+          >
+            Ajouter au panier
+          </ion-button>
         </ion-card-content>
       </ion-card>
     </ion-content>
@@ -51,15 +58,22 @@ import {
 } from '@ionic/vue';
 import api from '@/services/api';
 import { formatAriary } from '@/utils/format';
+import { usePanier } from '@/composables/usePanier';
 
 const route = useRoute();
 const ionRouter = useIonRouter();
 const plat = ref(null);
 const chargement = ref(true);
 const erreur = ref(null);
+const { ajouter } = usePanier();
 
 function retournerAuMenu() {
   ionRouter.navigate('/tabs/menu', 'back', 'replace');
+}
+
+function ajouterAuPanier() {
+  ajouter(plat.value);
+  ionRouter.back();
 }
 
 async function charger() {
