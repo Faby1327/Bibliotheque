@@ -78,13 +78,15 @@ import { ref } from 'vue';
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton,
   IonContent, IonText, IonList, IonItem, IonLabel, IonIcon, IonNote, IonInput,
-  alertController,
+  alertController, loadingController, toastController, useIonRouter,
 } from '@ionic/vue';
 import { addCircleOutline, removeCircleOutline } from 'ionicons/icons';
+import api from '@/services/api';
 import { usePanier } from '@/composables/usePanier';
 import { formatAriary } from '@/utils/format';
 
 const { lignes, changerQuantite, vider, total } = usePanier();
+const ionRouter = useIonRouter();
 const table = ref('');
 const erreurTable = ref(null);
 const envoi = ref(false);
@@ -106,6 +108,50 @@ async function confirmer() {
 }
 
 async function envoyer() {
-  // L'envoi réel sera ajouté à l'étape 4.
+  envoi.value = true;
+  erreurTable.value = null;
+
+  const chargement = await loadingController.create({
+    message: 'Envoi de la commande...',
+  });
+  await chargement.present();
+
+  try {
+    const commande = {
+      table: Number(table.value),
+      lignes: lignes.value.map((ligne) => ({
+        plat_id: ligne.plat.id,
+        quantite: ligne.quantite,
+      })),
+    };
+
+    const commandeCreee = await api.creerCommande(commande);
+    vider();
+    table.value = '';
+
+    const toast = await toastController.create({
+      message: `Commande n°${commandeCreee.id} envoyée`,
+      duration: 1500,
+      position: 'top',
+      color: 'success',
+    });
+    await toast.present();
+    ionRouter.navigate('/tabs/commandes', 'forward', 'replace');
+  } catch (e) {
+    if (e.statut === 422 && e.details?.table) {
+      erreurTable.value = e.details.table;
+    } else {
+      const toast = await toastController.create({
+        message: e.message,
+        duration: 2000,
+        position: 'top',
+        color: 'danger',
+      });
+      await toast.present();
+    }
+  } finally {
+    await chargement.dismiss();
+    envoi.value = false;
+  }
 }
 </script>
