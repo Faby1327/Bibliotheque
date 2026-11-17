@@ -5,44 +5,30 @@
         <ion-buttons slot="start">
           <ion-back-button default-href="/tabs/menu" text="Menu" />
         </ion-buttons>
-        <ion-title>Détail du plat</ion-title>
+        <ion-title>{{ plat ? plat.nom : 'Plat' }}</ion-title>
       </ion-toolbar>
     </ion-header>
 
     <ion-content class="ion-padding">
-      <div v-if="chargement" class="ion-text-center">
-        <ion-spinner />
-      </div>
+      <div v-if="!plat && !erreur" class="ion-text-center"><ion-spinner /></div>
+      <ion-text v-if="erreur" color="danger"><p>{{ erreur }}</p></ion-text>
 
-      <div v-else-if="erreur">
-        <ion-text color="danger">
-          <p class="ion-text-center">{{ erreur }}</p>
-        </ion-text>
-        <ion-button expand="block" @click="retournerAuMenu">
-          Retour au menu
-        </ion-button>
-      </div>
-
-      <ion-card v-else-if="plat">
+      <ion-card v-if="plat">
         <ion-card-header>
-          <ion-card-subtitle>{{ plat.categorie?.nom ?? 'Catégorie inconnue' }}</ion-card-subtitle>
+          <ion-card-subtitle>{{ plat.categorie.nom }}</ion-card-subtitle>
           <ion-card-title>{{ plat.nom }}</ion-card-title>
         </ion-card-header>
-
         <ion-card-content>
           <p>{{ plat.description }}</p>
-          <ion-text color="primary">
-            <strong>{{ formatAriary(plat.prix) }}</strong>
-          </ion-text>
-          <ion-button
-            expand="block"
-            :disabled="!plat.disponible"
-            @click="ajouterAuPanier"
-          >
-            Ajouter au panier
-          </ion-button>
+          <h2 class="prix">{{ formatAriary(plat.prix) }}</h2>
+          <ion-badge v-if="!plat.disponible" color="medium">Épuisé</ion-badge>
         </ion-card-content>
       </ion-card>
+
+      <ion-button v-if="plat" expand="block" :disabled="!plat.disponible" @click="ajouterEtRevenir">
+        <ion-icon slot="start" :icon="cartOutline" />
+        Ajouter au panier
+      </ion-button>
     </ion-content>
   </ion-page>
 </template>
@@ -50,43 +36,41 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { useIonRouter } from '@ionic/vue';
 import {
-  IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle,
-  IonContent, IonSpinner, IonText, IonButton, IonCard, IonCardHeader, IonCardSubtitle,
-  IonCardTitle, IonCardContent,
+  IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton,
+  IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonBadge,
+  IonButton, IonIcon, IonSpinner, IonText, useIonRouter,
 } from '@ionic/vue';
+import { cartOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { formatAriary } from '@/utils/format';
 import { usePanier } from '@/composables/usePanier';
 
 const route = useRoute();
 const ionRouter = useIonRouter();
-const plat = ref(null);
-const chargement = ref(true);
-const erreur = ref(null);
 const { ajouter } = usePanier();
 
-function retournerAuMenu() {
-  ionRouter.navigate('/tabs/menu', 'back', 'replace');
-}
+const plat = ref(null);
+const erreur = ref(null);
 
-function ajouterAuPanier() {
-  ajouter(plat.value);
-  ionRouter.back();
-}
-
-async function charger() {
+onMounted(async () => {
   try {
     plat.value = await api.getPlat(route.params.id);
   } catch (e) {
-    erreur.value = e.statut === 404
-      ? "Ce plat n'existe pas."
-      : "Impossible de charger le plat.";
-  } finally {
-    chargement.value = false;
+    erreur.value = e.statut === 404 ? "Ce plat n'existe pas." : "Impossible de charger le plat.";
   }
-}
+});
 
-onMounted(charger);
+function ajouterEtRevenir() {
+  ajouter(plat.value);
+  ionRouter.back(); // retour au menu, avec l'animation de retour
+}
 </script>
+
+<style scoped>
+.prix {
+  margin-top: 12px;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+}
+</style>

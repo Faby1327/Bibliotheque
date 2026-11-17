@@ -1,28 +1,25 @@
 import { ref, computed } from 'vue';
 
-// Déclaré en dehors de la fonction pour partager le même panier
-// entre toutes les pages qui utilisent usePanier().
-const lignes = ref([]);
+// L'état est déclaré EN DEHORS de la fonction :
+// toutes les pages qui appellent usePanier() partagent le même panier.
+const lignes = ref([]); // [{ plat, quantite }]
 
 export function usePanier() {
   function ajouter(plat) {
-    const ligneExistante = lignes.value.find((ligne) => ligne.plat.id === plat.id);
-
-    if (ligneExistante) {
-      ligneExistante.quantite += 1;
+    const ligne = lignes.value.find((l) => l.plat.id === plat.id);
+    if (ligne) {
+      ligne.quantite++;
     } else {
       lignes.value.push({ plat, quantite: 1 });
     }
   }
 
   function changerQuantite(platId, delta) {
-    const ligne = lignes.value.find((element) => element.plat.id === platId);
+    const ligne = lignes.value.find((l) => l.plat.id === platId);
     if (!ligne) return;
-
     ligne.quantite += delta;
-
     if (ligne.quantite <= 0) {
-      lignes.value = lignes.value.filter((element) => element.plat.id !== platId);
+      lignes.value = lignes.value.filter((l) => l.plat.id !== platId);
     }
   }
 
@@ -30,16 +27,8 @@ export function usePanier() {
     lignes.value = [];
   }
 
-  const nombreArticles = computed(() =>
-    lignes.value.reduce((total, ligne) => total + ligne.quantite, 0),
-  );
-
-  const total = computed(() =>
-    lignes.value.reduce(
-      (somme, ligne) => somme + Number(ligne.plat.prix) * ligne.quantite,
-      0,
-    ),
-  );
+  const nombreArticles = computed(() => lignes.value.reduce((n, l) => n + l.quantite, 0));
+  const total = computed(() => lignes.value.reduce((t, l) => t + l.plat.prix * l.quantite, 0));
 
   return { lignes, ajouter, changerQuantite, vider, nombreArticles, total };
 }
