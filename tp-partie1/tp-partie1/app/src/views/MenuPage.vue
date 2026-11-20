@@ -44,7 +44,7 @@
             <p>{{ plat.description }}</p>
             <p>
               <ion-text color="primary"><strong>{{ formatAriary(plat.prix) }}</strong></ion-text>
-              <ion-badge v-if="!plat.disponnible" color="medium" class="epuise">Épuisé</ion-badge>
+              <ion-badge v-if="!plat.disponible" color="medium" class="epuise">Épuisé</ion-badge>
             </p>
           </ion-label>
           <ion-button
