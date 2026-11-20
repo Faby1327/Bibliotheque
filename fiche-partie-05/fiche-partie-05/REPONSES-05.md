@@ -10,8 +10,8 @@ vous avez observé, décrivez ce que vous avez réellement vu à l'écran ou dan
 
 | Incident | Où l'erreur s'est-elle manifestée ? | Message affiché (s'il y en a un) | Temps pour trouver la cause |
 |---|---|---|---|
-| 1. Prix additionnés | | | |
-| 2. Faute de frappe | | | |
+| 1. Prix additionnés | Sur la page de détail du Ravitoto sy henakisoa, le prix « Avec du riz » affiche `NaN Ar`. | `NaN Ar` | |
+| 2. Faute de frappe | Dans le menu, tous les plats affichent le badge « Épuisé », même les plats disponibles. | Aucun message d'erreur. | |
 | 3. API renommée | | | |
 | 4. Mauvais argument | | | |
 | 5. await oublié | | | |
