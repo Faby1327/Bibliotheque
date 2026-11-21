@@ -20,7 +20,7 @@
           <ion-item v-for="ligne in lignes" :key="ligne.plat.id">
             <ion-label>
               <h2>{{ ligne.plat.nom }}</h2>
-              <p>{{ formatAriary(ligne.plat.prix) }} × {{ ligne.quantite }}</p>
+              <p>{{ formatAriary(Number(ligne.plat.prix)) }} × {{ ligne.quantite }}</p>
             </ion-label>
             <ion-buttons slot="end">
               <ion-button aria-label="Retirer un" @click="changerQuantite(ligne.plat.id, -1)">
@@ -68,7 +68,7 @@ import {
   alertController, toastController, loadingController, useIonRouter,
 } from '@ionic/vue';
 import { addCircleOutline, removeCircleOutline } from 'ionicons/icons';
-import api from '@/services/api';
+import api, { ErreurApi } from '@/services/api';
 import { formatAriary } from '@/utils/format';
 import { usePanier } from '@/composables/usePanier';
 
@@ -79,7 +79,7 @@ const table = ref('');
 const erreurTable = ref('');
 const envoi = ref(false);
 
-async function confirmer() {
+async function confirmer(): Promise<void> {
   erreurTable.value = '';
   const alerte = await alertController.create({
     header: 'Confirmer la commande',
@@ -94,7 +94,7 @@ async function confirmer() {
   if (role === 'confirm') await envoyer();
 }
 
-async function envoyer() {
+async function envoyer(): Promise<void> {
   envoi.value = true;
   const chargement = await loadingController.create({ message: 'Envoi...' });
   await chargement.present();
@@ -108,10 +108,10 @@ async function envoyer() {
     await afficherToast(`Commande n°${commande.id} envoyée`, 'success');
     ionRouter.navigate('/tabs/commandes', 'forward', 'replace');
   } catch (e) {
-    if (e.statut === 422 && e.details.table) {
+    if (e instanceof ErreurApi && e.statut === 422 && e.details.table) {
       erreurTable.value = e.details.table;
     } else {
-      await afficherToast(e.message, 'danger');
+      await afficherToast(e instanceof Error ? e.message : 'Erreur inconnue', 'danger');
     }
   } finally {
     await chargement.dismiss();
@@ -119,7 +119,7 @@ async function envoyer() {
   }
 }
 
-async function afficherToast(message, color) {
+async function afficherToast(message: string, color: 'success' | 'danger'): Promise<void> {
   const toast = await toastController.create({ message, color, duration: 2500, position: 'top' });
   await toast.present();
 }
