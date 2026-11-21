@@ -6,8 +6,7 @@
 //    Elle doit marcher pour un tableau de Plat, de nombres, de textes...
 //    premier([3, 4]) a le type  number | undefined
 //    premier(plats)  a le type  Plat | undefined
-export function premier(liste: any[]): any {
-  // TODO : remplacez les any par un paramètre de type <T>
+export function premier<T>(liste: T[]): T | undefined {
   return liste[0];
 }
 
@@ -17,6 +16,18 @@ export function premier(liste: any[]): any {
 //    - tous()            : renvoie une COPIE du tableau (modifier la copie ne change pas le dépôt)
 //    Contrainte : new Depot<number>() doit provoquer une erreur de compilation.
 //    Indice : <T extends { id: number }>
-export class Depot {
-  // TODO
+export class Depot<T extends { id: number }> {
+  private elements: T[] = [];
+
+  ajouter(element: T): void {
+    this.elements.push(element);
+  }
+
+  trouver(id: number): T | undefined {
+    return this.elements.find((element) => element.id === id);
+  }
+
+  tous(): T[] {
+    return [...this.elements];
+  }
 }
