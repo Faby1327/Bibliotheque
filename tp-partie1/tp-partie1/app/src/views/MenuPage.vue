@@ -10,6 +10,7 @@
       <ion-toolbar>
         <ion-segment v-model="categorieChoisie" scrollable @ion-change="charger">
           <ion-segment-button value="toutes"><ion-label>Tout</ion-label></ion-segment-button>
+          <ion-segment-button value="favoris"><ion-label>Favoris</ion-label></ion-segment-button>
           <ion-segment-button v-for="c in categories" :key="c.id" :value="String(c.id)">
             <ion-label>{{ c.nom }}</ion-label>
           </ion-segment-button>
@@ -50,6 +51,18 @@
           <ion-button
             slot="end"
             fill="clear"
+            color="danger"
+            :aria-label="estFavori(plat.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            @click.stop.prevent="basculer(plat.id)"
+          >
+            <ion-icon
+              slot="icon-only"
+              :icon="estFavori(plat.id) ? heart : heartOutline"
+            />
+          </ion-button>
+          <ion-button
+            slot="end"
+            fill="clear"
             :disabled="!plat.disponible"
             aria-label="Ajouter au panier"
             @click.stop.prevent="ajouterAuPanier(plat)"
@@ -74,10 +87,11 @@ import {
   IonSegmentButton, IonRefresher, IonRefresherContent, toastController,
 } from '@ionic/vue';
 import type { RefresherCustomEvent } from '@ionic/vue';
-import { addCircleOutline } from 'ionicons/icons';
+import { addCircleOutline, heart, heartOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { formatAriary } from '@/utils/format';
 import { usePanier } from '@/composables/usePanier';
+import { useFavoris } from '@/composables/useFavoris';
 import type { Categorie, Plat } from '@/types/gargote';
 
 const plats = ref<Plat[]>([]);
@@ -88,17 +102,22 @@ const recherche = ref('');
 const categorieChoisie = ref('toutes');
 
 const { ajouter } = usePanier();
+const { estFavori, basculer } = useFavoris();
 
 const platsFiltres = computed(() => {
   const mot = recherche.value.trim().toLowerCase();
-  return plats.value.filter((p) => p.nom.toLowerCase().includes(mot));
+  return plats.value.filter((p) => {
+    const correspondRecherche = p.nom.toLowerCase().includes(mot);
+    const correspondFavoris = categorieChoisie.value !== 'favoris' || estFavori(p.id);
+    return correspondRecherche && correspondFavoris;
+  });
 });
 
 async function charger() {
   chargement.value = true;
   erreur.value = null;
   try {
-    const id = categorieChoisie.value === 'toutes'
+    const id = categorieChoisie.value === 'toutes' || categorieChoisie.value === 'favoris'
       ? null
       : Number(categorieChoisie.value);
     plats.value = await api.getPlats(id);

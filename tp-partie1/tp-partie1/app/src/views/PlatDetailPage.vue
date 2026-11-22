@@ -22,6 +22,19 @@
           <p>{{ plat.description }}</p>
           <h2 class="prix">{{ formatAriary(Number(plat.prix)) }}</h2>
           <ion-badge v-if="!plat.disponible" color="medium">Épuisé</ion-badge>
+          <ion-button
+            expand="block"
+            fill="outline"
+            color="danger"
+            :aria-label="estFavori(plat.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
+            @click="basculer(plat.id)"
+          >
+            <ion-icon
+              slot="start"
+              :icon="estFavori(plat.id) ? heart : heartOutline"
+            />
+            {{ estFavori(plat.id) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
+          </ion-button>
         </ion-card-content>
       </ion-card>
 
@@ -41,15 +54,17 @@ import {
   IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonBadge,
   IonButton, IonIcon, IonSpinner, IonText, useIonRouter,
 } from '@ionic/vue';
-import { cartOutline } from 'ionicons/icons';
+import { cartOutline, heart, heartOutline } from 'ionicons/icons';
 import api, { ErreurApi } from '@/services/api';
 import { formatAriary } from '@/utils/format';
 import { usePanier } from '@/composables/usePanier';
+import { useFavoris } from '@/composables/useFavoris';
 import type { Plat } from '@/types/gargote';
 
 const route = useRoute();
 const ionRouter = useIonRouter();
 const { ajouter } = usePanier();
+const { estFavori, basculer } = useFavoris();
 
 const plat = ref<Plat | null>(null);
 const erreur = ref<string | null>(null);

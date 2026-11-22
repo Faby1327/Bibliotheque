@@ -2,6 +2,8 @@ import { createApp } from 'vue';
 import { IonicVue } from '@ionic/vue';
 import App from './App.vue';
 import router from './router';
+import { restaurerPanier } from './composables/usePanier';
+import { restaurerFavoris } from './composables/useFavoris';
 
 /* CSS indispensable au fonctionnement des composants Ionic */
 import '@ionic/vue/css/core.css';
@@ -24,7 +26,7 @@ const app = createApp(App)
   .use(IonicVue)   // active Ionic dans Vue
   .use(router);    // active la navigation
 
-// On attend que le routeur soit prêt avant d'afficher l'application
-router.isReady().then(() => {
+// On attend que le routeur, le panier et les favoris soient prêts avant l'affichage
+Promise.all([router.isReady(), restaurerPanier(), restaurerFavoris()]).then(() => {
   app.mount('#app');
 });
