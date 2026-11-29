@@ -1,0 +1,169 @@
+<template>
+  <ion-page>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>Gargote — compte</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="ion-padding">
+      <ion-card class="auth-card">
+        <ion-card-header>
+          <ion-card-title>
+            {{ mode === 'connexion' ? 'Se connecter' : 'Créer un compte' }}
+          </ion-card-title>
+        </ion-card-header>
+
+        <ion-card-content>
+          <ion-segment v-model="mode">
+            <ion-segment-button value="connexion">
+              <ion-label>Connexion</ion-label>
+            </ion-segment-button>
+            <ion-segment-button value="inscription">
+              <ion-label>Inscription</ion-label>
+            </ion-segment-button>
+          </ion-segment>
+
+          <form class="auth-form" @submit.prevent="soumettre">
+            <ion-input
+              v-model="email"
+              type="email"
+              label="Adresse e-mail"
+              label-placement="stacked"
+              autocomplete="email"
+              required
+            />
+            <ion-input
+              v-model="motDePasse"
+              type="password"
+              label="Mot de passe"
+              label-placement="stacked"
+              :autocomplete="mode === 'inscription' ? 'new-password' : 'current-password'"
+              required
+            />
+            <ion-input
+              v-if="mode === 'inscription'"
+              v-model="confirmation"
+              type="password"
+              label="Confirmer le mot de passe"
+              label-placement="stacked"
+              autocomplete="new-password"
+              required
+            />
+
+            <ion-text v-if="erreur" color="danger">
+              <p>{{ erreur }}</p>
+            </ion-text>
+
+            <ion-button expand="block" type="submit" :disabled="chargement">
+              {{ chargement ? 'Veuillez patienter…' : mode === 'connexion' ? 'Se connecter' : 'Créer mon compte' }}
+            </ion-button>
+          </form>
+        </ion-card-content>
+      </ion-card>
+    </ion-content>
+  </ion-page>
+</template>
+
+<script setup lang="ts">
+import { ref, watch } from 'vue';
+import { FirebaseError } from 'firebase/app';
+import {
+  IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardHeader,
+  IonCardTitle, IonCardContent, IonSegment, IonSegmentButton, IonLabel, IonInput,
+  IonButton, IonText,
+} from '@ionic/vue';
+import { useRouter } from 'vue-router';
+import { connecter, erreurInitialisationAuth, inscrire } from '@/services/auth';
+
+const router = useRouter();
+const mode = ref<'connexion' | 'inscription'>('connexion');
+const email = ref('');
+const motDePasse = ref('');
+const confirmation = ref('');
+const chargement = ref(false);
+const erreur = ref<string | null>(
+  erreurInitialisationAuth.value
+    ? "Impossible de vérifier l'état de la connexion. Vérifie ta connexion Internet puis réessaie."
+    : null,
+);
+
+watch(mode, () => {
+  erreur.value = null;
+});
+
+function messageErreurAuth(e: unknown): string {
+  if (!(e instanceof FirebaseError)) {
+    return "Une erreur inattendue est survenue pendant l'authentification.";
+  }
+
+  switch (e.code) {
+    case 'auth/email-already-in-use':
+      return 'Cette adresse e-mail possède déjà un compte.';
+    case 'auth/invalid-email':
+      return "L'adresse e-mail n'est pas valide.";
+    case 'auth/invalid-credential':
+      return "L'adresse e-mail ou le mot de passe est incorrect.";
+    case 'auth/weak-password':
+      return 'Le mot de passe doit contenir au moins 6 caractères.';
+    case 'auth/operation-not-allowed':
+      return "La connexion par e-mail n'est pas activée dans Firebase.";
+    case 'auth/network-request-failed':
+      return "Impossible de contacter Firebase. Vérifie ta connexion Internet.";
+    case 'auth/too-many-requests':
+      return 'Trop de tentatives. Réessaie un peu plus tard.';
+    default:
+      return "Firebase n'a pas pu terminer l'authentification.";
+  }
+}
+
+async function soumettre(): Promise<void> {
+  erreur.value = null;
+
+  if (!email.value.trim() || !motDePasse.value) {
+    erreur.value = 'Saisis ton adresse e-mail et ton mot de passe.';
+    return;
+  }
+
+  if (mode.value === 'inscription') {
+    if (motDePasse.value.length < 6) {
+      erreur.value = 'Le mot de passe doit contenir au moins 6 caractères.';
+      return;
+    }
+
+    if (motDePasse.value !== confirmation.value) {
+      erreur.value = 'Les deux mots de passe ne correspondent pas.';
+      return;
+    }
+  }
+
+  chargement.value = true;
+
+  try {
+    if (mode.value === 'inscription') {
+      await inscrire(email.value.trim(), motDePasse.value);
+    } else {
+      await connecter(email.value.trim(), motDePasse.value);
+    }
+
+    await router.replace('/tabs/menu');
+  } catch (e: unknown) {
+    erreur.value = messageErreurAuth(e);
+  } finally {
+    chargement.value = false;
+  }
+}
+</script>
+
+<style scoped>
+.auth-card {
+  max-width: 480px;
+  margin: 24px auto;
+}
+
+.auth-form {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+</style>

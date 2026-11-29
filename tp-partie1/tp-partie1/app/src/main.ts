@@ -3,6 +3,7 @@ import { IonicVue } from '@ionic/vue';
 import { defineCustomElements } from '@ionic/pwa-elements/loader';
 import App from './App.vue';
 import router from './router';
+import './services/firebase';
 import { restaurerPanier } from './composables/usePanier';
 import { restaurerFavoris } from './composables/useFavoris';
 

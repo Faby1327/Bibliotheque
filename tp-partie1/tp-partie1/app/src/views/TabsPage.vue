@@ -19,6 +19,11 @@
           <ion-icon :icon="receiptOutline" />
           <ion-label>Commandes</ion-label>
         </ion-tab-button>
+
+        <ion-tab-button tab="compte" href="/tabs/compte">
+          <ion-icon :icon="personCircleOutline" />
+          <ion-label>Compte</ion-label>
+        </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>
   </ion-page>
@@ -26,7 +31,7 @@
 
 <script setup lang="ts">
 import { IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel, IonBadge } from '@ionic/vue';
-import { restaurantOutline, cartOutline, receiptOutline } from 'ionicons/icons';
+import { restaurantOutline, cartOutline, receiptOutline, personCircleOutline } from 'ionicons/icons';
 import { usePanier } from '@/composables/usePanier';
 
 const { nombreArticles } = usePanier();
