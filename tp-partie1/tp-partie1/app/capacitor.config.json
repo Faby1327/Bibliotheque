@@ -1,8 +1,5 @@
 {
-  "appId": "mg.itu.gargote",
-  "appName": "Gargote Mobile",
-  "webDir": "dist",
-  "android": {
-    "allowMixedContent": true
-  }
+  "appId": "mg.itu.bibliotheque",
+  "appName": "Bibliothèque",
+  "webDir": "dist"
 }

@@ -1,12 +1,8 @@
 import { createApp } from 'vue';
 import { IonicVue } from '@ionic/vue';
-import { defineCustomElements } from '@ionic/pwa-elements/loader';
 import App from './App.vue';
 import router from './router';
 import './services/firebase';
-import { restaurerPanier } from './composables/usePanier';
-
-defineCustomElements(window);
 
 /* CSS indispensable au fonctionnement des composants Ionic */
 import '@ionic/vue/css/core.css';
@@ -29,7 +25,7 @@ const app = createApp(App)
   .use(IonicVue)   // active Ionic dans Vue
   .use(router);    // active la navigation
 
-// On attend que le routeur et le panier local soient prêts avant l'affichage
-Promise.all([router.isReady(), restaurerPanier()]).then(() => {
+// On attend que le routeur ait vérifié la session Firebase avant l'affichage
+router.isReady().then(() => {
   app.mount('#app');
 });

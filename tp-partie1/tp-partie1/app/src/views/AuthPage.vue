@@ -2,7 +2,7 @@
   <ion-page>
     <ion-header>
       <ion-toolbar color="primary">
-        <ion-title>Gargote — compte</ion-title>
+        <ion-title>Bibliothèque — compte</ion-title>
       </ion-toolbar>
     </ion-header>
 
@@ -146,7 +146,7 @@ async function soumettre(): Promise<void> {
       await connecter(email.value.trim(), motDePasse.value);
     }
 
-    await router.replace('/tabs/menu');
+    await router.replace('/tabs/catalogue');
   } catch (e: unknown) {
     erreur.value = messageErreurAuth(e);
   } finally {

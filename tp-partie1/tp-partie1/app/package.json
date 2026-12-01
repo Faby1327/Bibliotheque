@@ -1,9 +1,9 @@
 {
-  "name": "gargote-mobile",
+  "name": "bibliotheque-mobile",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "TP Ionic + Vue : application mobile de la gargote",
+  "description": "Application mobile de gestion de bibliothèque",
   "scripts": {
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit",
@@ -12,10 +12,7 @@
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
-    "@capacitor/camera": "^8.2.5",
     "@capacitor/core": "8.5.3",
-    "@capacitor/preferences": "^8.0.1",
-    "@ionic/pwa-elements": "^3.4.0",
     "@ionic/vue": "9.0.7",
     "@ionic/vue-router": "9.0.7",
     "firebase": "^13.4.0",

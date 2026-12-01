@@ -3,18 +3,16 @@ import TabsPage from '@/views/TabsPage.vue';
 import { authInitialisee, utilisateurConnecte } from '@/services/auth';
 
 const routes = [
-  { path: '/', redirect: '/tabs/menu' },
+  { path: '/', redirect: '/tabs/catalogue' },
   { path: '/connexion', component: () => import('@/views/AuthPage.vue') },
   {
     path: '/tabs/',
     component: TabsPage,
     meta: { requiresAuth: true },
     children: [
-      { path: '', redirect: '/tabs/menu' },
-      { path: 'menu', component: () => import('@/views/MenuPage.vue') },
-      { path: 'menu/:id', component: () => import('@/views/PlatDetailPage.vue') },
-      { path: 'panier', component: () => import('@/views/PanierPage.vue') },
-      { path: 'commandes', component: () => import('@/views/CommandesPage.vue') },
+      { path: '', redirect: '/tabs/catalogue' },
+      { path: 'catalogue', component: () => import('@/views/CataloguePage.vue') },
+      { path: 'emprunts', component: () => import('@/views/MesEmpruntsPage.vue') },
       { path: 'compte', component: () => import('@/views/ComptePage.vue') },
     ],
   },
@@ -30,7 +28,7 @@ router.beforeEach(async (to) => {
   const connecte = utilisateurConnecte.value !== null;
 
   if (to.meta.requiresAuth && !connecte) return '/connexion';
-  if (to.path === '/connexion' && connecte) return '/tabs/menu';
+  if (to.path === '/connexion' && connecte) return '/tabs/catalogue';
 });
 
 export default router;
