@@ -94,10 +94,16 @@ watch(mode, () => {
 
 function messageErreurAuth(e: unknown): string {
   if (!(e instanceof FirebaseError)) {
-    return "Une erreur inattendue est survenue pendant l'authentification.";
+    return e instanceof Error
+      ? e.message
+      : "Une erreur inattendue est survenue pendant l'authentification.";
   }
 
   switch (e.code) {
+    case 'permission-denied':
+      return "Le compte est connecté, mais Firestore a refusé l'accès au profil. Vérifie les règles Firestore puis reconnecte-toi.";
+    case 'unavailable':
+      return "Le compte est connecté, mais Firestore est momentanément indisponible. Réessaie.";
     case 'auth/email-already-in-use':
       return 'Cette adresse e-mail possède déjà un compte.';
     case 'auth/invalid-email':

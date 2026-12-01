@@ -53,6 +53,7 @@
             label="Description"
             label-placement="stacked"
             auto-grow
+            required
           />
 
           <ion-select

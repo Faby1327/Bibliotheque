@@ -32,15 +32,29 @@
                 ? `${livre.exemplairesDisponibles} exemplaire(s) disponible(s)`
                 : 'Aucun exemplaire disponible' }}
             </p>
+            <ion-button
+              v-if="role === 'membre' && livre.exemplairesDisponibles > 0"
+              size="small"
+              :disabled="demandesEnCours.has(livre.id) || demandesEnvoyees.has(livre.id)"
+              @click="demander(livre)"
+            >
+              {{ demandesEnvoyees.has(livre.id)
+                ? 'Demande envoyée'
+                : demandesEnCours.has(livre.id)
+                  ? 'Envoi en cours…'
+                  : 'Demander un emprunt' }}
+            </ion-button>
           </ion-label>
         </ion-item>
       </ion-list>
+      <ion-text v-if="messageDemande" color="success"><p>{{ messageDemande }}</p></ion-text>
+      <ion-text v-if="erreurDemande" color="danger"><p>{{ erreurDemande }}</p></ion-text>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onIonViewWillEnter } from '@ionic/vue';
 import {
   IonPage,
   IonHeader,
@@ -54,18 +68,35 @@ import {
   IonItem,
   IonLabel,
 } from '@ionic/vue';
+import { ref } from 'vue';
 import { chargerCatalogue, type LivreCatalogue } from '@/services/catalogue';
+import { demanderEmprunt } from '@/services/emprunts';
+import { lireRoleUtilisateur, type RoleUtilisateur } from '@/services/profil';
+import { utilisateurConnecte } from '@/services/auth';
 
 const livres = ref<LivreCatalogue[]>([]);
+const role = ref<RoleUtilisateur | null>(null);
 const chargement = ref(true);
 const erreur = ref<string | null>(null);
+const demandesEnCours = ref(new Set<string>());
+const demandesEnvoyees = ref(new Set<string>());
+const messageDemande = ref('');
+const erreurDemande = ref('');
 
 async function charger(): Promise<void> {
   chargement.value = true;
   erreur.value = null;
 
   try {
-    livres.value = await chargerCatalogue();
+    const uid = utilisateurConnecte.value?.uid;
+    if (!uid) throw new Error('Connecte-toi pour consulter le catalogue.');
+
+    const [catalogue, roleCompte] = await Promise.all([
+      chargerCatalogue(),
+      lireRoleUtilisateur(uid),
+    ]);
+    livres.value = catalogue;
+    role.value = roleCompte;
   } catch (cause) {
     erreur.value = cause instanceof Error
       ? cause.message
@@ -75,7 +106,29 @@ async function charger(): Promise<void> {
   }
 }
 
-onMounted(charger);
+async function demander(livre: LivreCatalogue): Promise<void> {
+  if (demandesEnCours.value.has(livre.id) || demandesEnvoyees.value.has(livre.id)) return;
+
+  demandesEnCours.value = new Set(demandesEnCours.value).add(livre.id);
+  messageDemande.value = '';
+  erreurDemande.value = '';
+
+  try {
+    await demanderEmprunt(livre.id);
+    demandesEnvoyees.value = new Set(demandesEnvoyees.value).add(livre.id);
+    messageDemande.value = `Demande envoyée pour « ${livre.titre} ».`;
+  } catch (cause) {
+    erreurDemande.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible d’envoyer la demande.';
+  } finally {
+    const demandesRestantes = new Set(demandesEnCours.value);
+    demandesRestantes.delete(livre.id);
+    demandesEnCours.value = demandesRestantes;
+  }
+}
+
+onIonViewWillEnter(charger);
 </script>
 
 <style scoped>

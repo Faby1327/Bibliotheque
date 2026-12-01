@@ -7,6 +7,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { firebaseAuth } from './firebase';
+import { initialiserProfilMembre } from './profil';
 
 export const utilisateurConnecte = ref<User | null>(firebaseAuth.currentUser);
 export const erreurInitialisationAuth = ref<string | null>(null);
@@ -40,12 +41,14 @@ onAuthStateChanged(
 export async function inscrire(email: string, motDePasse: string): Promise<User> {
   const resultat = await createUserWithEmailAndPassword(firebaseAuth, email, motDePasse);
   utilisateurConnecte.value = resultat.user;
+  await initialiserProfilMembre(resultat.user.uid);
   return resultat.user;
 }
 
 export async function connecter(email: string, motDePasse: string): Promise<User> {
   const resultat = await signInWithEmailAndPassword(firebaseAuth, email, motDePasse);
   utilisateurConnecte.value = resultat.user;
+  await initialiserProfilMembre(resultat.user.uid);
   return resultat.user;
 }
 

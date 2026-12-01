@@ -22,8 +22,8 @@ export async function ajouterLivreAvecExemplaires(livre: NouveauLivre): Promise<
   const titre = livre.titre.trim();
   const auteur = livre.auteur.trim();
 
-  if (!titre || !auteur || !livre.categorieId) {
-    throw new Error('Le titre, l’auteur et la catégorie sont obligatoires.');
+  if (!titre || !auteur || !livre.description.trim() || !livre.categorieId) {
+    throw new Error('Le titre, l’auteur, la description et la catégorie sont obligatoires.');
   }
   if (!Number.isInteger(livre.nombreExemplaires)
     || livre.nombreExemplaires < 1
