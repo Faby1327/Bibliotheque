@@ -35,13 +35,6 @@
               {{ enregistrementNom ? 'Enregistrement…' : 'Enregistrer le nom' }}
             </ion-button>
           </form>
-          <ion-button
-            v-if="role === 'bibliothecaire'"
-            expand="block"
-            @click="router.push('/tabs/gestion')"
-          >
-            Gestion de la bibliothèque
-          </ion-button>
           <ion-text v-if="erreur" color="danger"><p>{{ erreur }}</p></ion-text>
           <ion-button expand="block" fill="outline" :disabled="chargement" @click="quitter">
             {{ chargement ? 'Veuillez patienter…' : 'Se déconnecter' }}

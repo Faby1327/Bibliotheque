@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore';
 import { firebaseAuth, firestore } from './firebase';
 import { collectionsFirestore } from './firestoreCollections';
+import type { StatutEmprunt } from '@/models/firestore';
 
 const referenceEmprunts = collectionsFirestore.emprunts;
 const referenceExemplaires = collectionsFirestore.exemplaires;
@@ -71,9 +72,13 @@ export async function demanderEmprunt(livreId: string): Promise<void> {
   throw new Error('Aucun exemplaire de ce livre n’est actuellement disponible.');
 }
 
-export async function chargerDemandesEnAttente() {
-  return getDocs(query(referenceEmprunts, where('statut', '==', 'en_attente')))
+export async function chargerEmpruntsParStatut(statut: StatutEmprunt) {
+  return getDocs(query(referenceEmprunts, where('statut', '==', statut)))
     .then((resultat) => resultat.docs);
+}
+
+export async function chargerDemandesEnAttente() {
+  return chargerEmpruntsParStatut('en_attente');
 }
 
 export async function accepterDemande(empruntId: string): Promise<void> {
@@ -139,8 +144,7 @@ export async function refuserDemande(empruntId: string): Promise<void> {
 }
 
 export async function chargerEmpruntsEnCours() {
-  return getDocs(query(referenceEmprunts, where('statut', '==', 'en_cours')))
-    .then((resultat) => resultat.docs);
+  return chargerEmpruntsParStatut('en_cours');
 }
 
 export async function retournerEmprunt(empruntId: string): Promise<void> {

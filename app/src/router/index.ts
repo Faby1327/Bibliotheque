@@ -12,11 +12,29 @@ const routes = [
     meta: { requiresAuth: true },
     children: [
       { path: '', redirect: '/tabs/catalogue' },
-      { path: 'catalogue', component: () => import('@/views/CataloguePage.vue') },
-      { path: 'emprunts', component: () => import('@/views/MesEmpruntsPage.vue') },
+      {
+        path: 'catalogue',
+        component: () => import('@/views/CataloguePage.vue'),
+        meta: { requiresMembre: true },
+      },
+      {
+        path: 'emprunts',
+        component: () => import('@/views/MesEmpruntsPage.vue'),
+        meta: { requiresMembre: true },
+      },
       {
         path: 'gestion',
         component: () => import('@/views/GestionBibliothecairePage.vue'),
+        meta: { requiresBibliothecaire: true },
+      },
+      {
+        path: 'gestion-catalogue',
+        component: () => import('@/views/GestionCatalogueBibliothecairePage.vue'),
+        meta: { requiresBibliothecaire: true },
+      },
+      {
+        path: 'gestion-catalogue/creer',
+        component: () => import('@/views/CreationCatalogueBibliothecairePage.vue'),
         meta: { requiresBibliothecaire: true },
       },
       { path: 'compte', component: () => import('@/views/ComptePage.vue') },
@@ -34,13 +52,22 @@ router.beforeEach(async (to) => {
   const connecte = utilisateurConnecte.value !== null;
 
   if (to.meta.requiresAuth && !connecte) return '/connexion';
-  if (to.matched.some((route) => route.meta.requiresBibliothecaire === true)) {
-    const uid = utilisateurConnecte.value?.uid;
-    if (!uid || await lireRoleUtilisateur(uid) !== 'bibliothecaire') {
-      return '/tabs/catalogue';
-    }
+  const uid = utilisateurConnecte.value?.uid;
+
+  if (to.path === '/connexion' && uid) {
+    const role = await lireRoleUtilisateur(uid);
+    return role === 'bibliothecaire' ? '/tabs/gestion' : '/tabs/catalogue';
   }
-  if (to.path === '/connexion' && connecte) return '/tabs/catalogue';
+
+  const requiresBibliothecaire = to.matched.some(
+    (route) => route.meta.requiresBibliothecaire === true,
+  );
+  const requiresMembre = to.matched.some((route) => route.meta.requiresMembre === true);
+  if (requiresBibliothecaire || requiresMembre) {
+    const role = uid ? await lireRoleUtilisateur(uid) : null;
+    if (requiresBibliothecaire && role !== 'bibliothecaire') return '/tabs/catalogue';
+    if (requiresMembre && role === 'bibliothecaire') return '/tabs/gestion';
+  }
 });
 
 export default router;
