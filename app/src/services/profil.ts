@@ -1,10 +1,9 @@
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { firestore } from './firebase';
-
-export type RoleUtilisateur = 'membre' | 'bibliothecaire';
+import type { RoleUtilisateur } from '@/models/firestore';
+import { collectionsFirestore } from './firestoreCollections';
 
 export async function initialiserProfilMembre(uid: string): Promise<void> {
-  const referenceProfil = doc(firestore, 'utilisateurs', uid);
+  const referenceProfil = doc(collectionsFirestore.utilisateurs, uid);
   const profil = await getDoc(referenceProfil);
 
   if (profil.exists()) {
@@ -22,7 +21,8 @@ export async function initialiserProfilMembre(uid: string): Promise<void> {
 }
 
 export async function lireRoleUtilisateur(uid: string): Promise<RoleUtilisateur | null> {
-  const profil = await getDoc(doc(firestore, 'utilisateurs', uid));
+  const referenceProfil = doc(collectionsFirestore.utilisateurs, uid);
+  const profil = await getDoc(referenceProfil);
   if (!profil.exists()) return null;
 
   const role = profil.data().role;

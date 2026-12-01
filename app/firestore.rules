@@ -1,0 +1,325 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function estConnecte() {
+      return request.auth != null;
+    }
+
+    function aLeRole(role) {
+      return estConnecte()
+        && exists(/databases/$(database)/documents/utilisateurs/$(request.auth.uid))
+        && get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data.role == role;
+    }
+
+    function estBibliothecaire() {
+      return aLeRole('bibliothecaire');
+    }
+
+    function estMembre() {
+      return aLeRole('membre');
+    }
+
+    function texteValide(valeur) {
+      return valeur is string && valeur.size() > 0;
+    }
+
+    function utilisateurValide(donnees) {
+      return donnees.keys().hasAll(['role'])
+        && donnees.keys().hasOnly(['role', 'creeLe', 'nom'])
+        && donnees.role in ['membre', 'bibliothecaire']
+        && (!('creeLe' in donnees) || donnees.creeLe is timestamp)
+        && (!('nom' in donnees) || texteValide(donnees.nom));
+    }
+
+    function categorieValide(donnees) {
+      return donnees.keys().hasAll(['nom'])
+        && donnees.keys().hasOnly(['nom', 'description'])
+        && texteValide(donnees.nom)
+        && (!('description' in donnees) || donnees.description is string);
+    }
+
+    function livreValide(donnees) {
+      return donnees.keys().hasAll(['titre', 'auteur', 'description', 'categorieId'])
+        && donnees.keys().hasOnly(['titre', 'auteur', 'description', 'categorieId'])
+        && texteValide(donnees.titre)
+        && texteValide(donnees.auteur)
+        && texteValide(donnees.description)
+        && texteValide(donnees.categorieId);
+    }
+
+    function exemplaireValide(donnees) {
+      return donnees.keys().hasAll(['livreId', 'statut', 'empruntId'])
+        && donnees.keys().hasOnly(['livreId', 'statut', 'empruntId'])
+        && texteValide(donnees.livreId)
+        && (
+          (donnees.statut == 'disponible' && donnees.empruntId == null)
+          || (
+            donnees.statut in ['demande_en_attente', 'emprunte']
+            && texteValide(donnees.empruntId)
+          )
+        );
+    }
+
+    function empruntValide(donnees) {
+      return donnees.keys().hasAll([
+          'utilisateurId',
+          'livreId',
+          'exemplaireId',
+          'statut',
+          'creeLe'
+        ])
+        && donnees.keys().hasOnly([
+          'utilisateurId',
+          'livreId',
+          'exemplaireId',
+          'statut',
+          'creeLe',
+          'traiteLe',
+          'dateEcheance',
+          'dateRetour'
+        ])
+        && texteValide(donnees.utilisateurId)
+        && texteValide(donnees.livreId)
+        && texteValide(donnees.exemplaireId)
+        && donnees.statut in ['en_attente', 'refuse', 'en_cours', 'retourne']
+        && donnees.creeLe is timestamp
+        && (!('traiteLe' in donnees) || donnees.traiteLe is timestamp)
+        && (!('dateEcheance' in donnees) || donnees.dateEcheance is timestamp)
+        && (!('dateRetour' in donnees) || donnees.dateRetour is timestamp)
+        && (
+          (
+            donnees.statut == 'en_attente'
+            && !('traiteLe' in donnees)
+            && !('dateRetour' in donnees)
+          )
+          || (
+            donnees.statut in ['refuse', 'en_cours']
+            && donnees.traiteLe is timestamp
+            && !('dateRetour' in donnees)
+          )
+          || (
+            donnees.statut == 'retourne'
+            && donnees.traiteLe is timestamp
+            && donnees.dateRetour is timestamp
+          )
+        );
+    }
+
+    function demandeCreeeDansCetteOperation(uid, livreId, exemplaireId, empruntId) {
+      let chemin = /databases/$(database)/documents/emprunts/$(empruntId);
+      return !exists(chemin)
+        && existsAfter(chemin)
+        && empruntValide(getAfter(chemin).data)
+        && getAfter(chemin).data.utilisateurId == uid
+        && getAfter(chemin).data.livreId == livreId
+        && getAfter(chemin).data.exemplaireId == exemplaireId
+        && getAfter(chemin).data.statut == 'en_attente'
+        && getAfter(chemin).data.creeLe == request.time;
+    }
+
+    function exemplaireReserveApres(exemplaireId, empruntId, livreId) {
+      let chemin = /databases/$(database)/documents/exemplaires/$(exemplaireId);
+      return exists(chemin)
+        && get(chemin).data.livreId == livreId
+        && get(chemin).data.statut == 'disponible'
+        && get(chemin).data.empruntId == null
+        && getAfter(chemin).data.statut == 'demande_en_attente'
+        && getAfter(chemin).data.empruntId == empruntId;
+    }
+
+    function empruntTraiteApres(exemplaireId, empruntId, statutApres) {
+      let chemin = /databases/$(database)/documents/emprunts/$(empruntId);
+      return exists(chemin)
+        && get(chemin).data.exemplaireId == exemplaireId
+        && get(chemin).data.statut == 'en_attente'
+        && getAfter(chemin).data.statut == statutApres
+        && getAfter(chemin).data.traiteLe == request.time;
+    }
+
+    function retourEnregistreApres(exemplaireId, empruntId) {
+      let chemin = /databases/$(database)/documents/emprunts/$(empruntId);
+      return exists(chemin)
+        && get(chemin).data.exemplaireId == exemplaireId
+        && get(chemin).data.statut == 'en_cours'
+        && getAfter(chemin).data.statut == 'retourne'
+        && getAfter(chemin).data.dateRetour == request.time;
+    }
+
+    function exemplaireChangeApres(exemplaireId, empruntId, statutAvant, statutApres, empruntIdApres) {
+      let chemin = /databases/$(database)/documents/exemplaires/$(exemplaireId);
+      return exists(chemin)
+        && get(chemin).data.statut == statutAvant
+        && get(chemin).data.empruntId == empruntId
+        && getAfter(chemin).data.statut == statutApres
+        && getAfter(chemin).data.empruntId == empruntIdApres;
+    }
+
+    match /utilisateurs/{uid} {
+      allow read: if estConnecte()
+        && (request.auth.uid == uid || estBibliothecaire());
+
+      allow create: if estConnecte()
+        && request.auth.uid == uid
+        && utilisateurValide(request.resource.data)
+        && request.resource.data.role == 'membre'
+        && request.resource.data.creeLe == request.time;
+
+      allow update: if estConnecte()
+        && request.auth.uid == uid
+        && utilisateurValide(request.resource.data)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom']);
+
+      allow delete: if false;
+    }
+
+    match /categories/{categorieId} {
+      allow read: if true;
+      allow create, update: if estBibliothecaire()
+        && categorieValide(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /livres/{livreId} {
+      allow read: if true;
+      allow create, update: if estBibliothecaire()
+        && livreValide(request.resource.data)
+        && exists(/databases/$(database)/documents/categories/$(request.resource.data.categorieId));
+      allow delete: if false;
+    }
+
+    match /exemplaires/{exemplaireId} {
+      allow read: if true;
+
+      allow create: if estBibliothecaire()
+        && exemplaireValide(request.resource.data)
+        && request.resource.data.statut == 'disponible'
+        && request.resource.data.empruntId == null
+        && existsAfter(/databases/$(database)/documents/livres/$(request.resource.data.livreId))
+        && livreValide(
+          getAfter(/databases/$(database)/documents/livres/$(request.resource.data.livreId)).data
+        );
+
+      allow update: if exemplaireValide(request.resource.data)
+        && (
+          (
+            estMembre()
+            && resource.data.statut == 'disponible'
+            && resource.data.empruntId == null
+            && request.resource.data.statut == 'demande_en_attente'
+            && request.resource.data.empruntId is string
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['statut', 'empruntId'])
+            && demandeCreeeDansCetteOperation(
+              request.auth.uid,
+              resource.data.livreId,
+              exemplaireId,
+              request.resource.data.empruntId
+            )
+          )
+          || (
+            estBibliothecaire()
+            && (
+              (
+                resource.data.statut == 'demande_en_attente'
+                && request.resource.data.statut == 'emprunte'
+                && request.resource.data.empruntId == resource.data.empruntId
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut'])
+                && empruntTraiteApres(exemplaireId, resource.data.empruntId, 'en_cours')
+              )
+              || (
+                resource.data.statut == 'demande_en_attente'
+                && request.resource.data.statut == 'disponible'
+                && request.resource.data.empruntId == null
+                && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['statut', 'empruntId'])
+                && empruntTraiteApres(exemplaireId, resource.data.empruntId, 'refuse')
+              )
+              || (
+                resource.data.statut == 'emprunte'
+                && request.resource.data.statut == 'disponible'
+                && request.resource.data.empruntId == null
+                && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['statut', 'empruntId'])
+                && retourEnregistreApres(exemplaireId, resource.data.empruntId)
+              )
+            )
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /emprunts/{empruntId} {
+      allow read: if estConnecte()
+        && (estBibliothecaire()
+          || resource.data.utilisateurId == request.auth.uid);
+
+      allow create: if estMembre()
+        && empruntValide(request.resource.data)
+        && request.resource.data.utilisateurId == request.auth.uid
+        && request.resource.data.statut == 'en_attente'
+        && request.resource.data.creeLe == request.time
+        && exemplaireReserveApres(
+          request.resource.data.exemplaireId,
+          empruntId,
+          request.resource.data.livreId
+        );
+
+      allow update: if estBibliothecaire()
+        && empruntValide(resource.data)
+        && empruntValide(request.resource.data)
+        && (
+          (
+            resource.data.statut == 'en_attente'
+            && request.resource.data.statut == 'refuse'
+            && request.resource.data.traiteLe == request.time
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['statut', 'traiteLe'])
+            && exemplaireChangeApres(
+              resource.data.exemplaireId,
+              empruntId,
+              'demande_en_attente',
+              'disponible',
+              null
+            )
+          )
+          || (
+            resource.data.statut == 'en_attente'
+            && request.resource.data.statut == 'en_cours'
+            && request.resource.data.traiteLe == request.time
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['statut', 'traiteLe', 'dateEcheance'])
+            && exemplaireChangeApres(
+              resource.data.exemplaireId,
+              empruntId,
+              'demande_en_attente',
+              'emprunte',
+              empruntId
+            )
+          )
+          || (
+            resource.data.statut == 'en_cours'
+            && request.resource.data.statut == 'retourne'
+            && request.resource.data.dateRetour == request.time
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['statut', 'dateRetour'])
+            && exemplaireChangeApres(
+              resource.data.exemplaireId,
+              empruntId,
+              'emprunte',
+              'disponible',
+              null
+            )
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

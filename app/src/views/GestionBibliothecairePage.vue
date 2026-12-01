@@ -34,9 +34,9 @@
           <ion-list v-else>
             <ion-item v-for="emprunt in empruntsEnCours" :key="emprunt.id">
               <ion-label>
-                <h2>{{ emprunt.titreLivre }}</h2>
-                <p>Membre : {{ emprunt.utilisateurId }}</p>
-                <p>Exemplaire : {{ emprunt.exemplaireId }}</p>
+                <h2>{{ titreLivre(emprunt.data().livreId) }}</h2>
+                <p>Membre : {{ emprunt.data().utilisateurId }}</p>
+                <p>Exemplaire : {{ emprunt.data().exemplaireId }}</p>
                 <ion-button
                   size="small"
                   :disabled="retourEnCoursId !== null || demandeEnCoursId !== null"
@@ -79,9 +79,9 @@
           <ion-list v-else>
             <ion-item v-for="demande in demandes" :key="demande.id">
               <ion-label>
-                <h2>{{ demande.titreLivre }}</h2>
-                <p>Membre : {{ demande.utilisateurId }}</p>
-                <p>Exemplaire : {{ demande.exemplaireId }}</p>
+                <h2>{{ titreLivre(demande.data().livreId) }}</h2>
+                <p>Membre : {{ demande.data().utilisateurId }}</p>
+                <p>Exemplaire : {{ demande.data().exemplaireId }}</p>
                 <div class="actions-demande">
                   <ion-button
                     size="small"
@@ -166,7 +166,7 @@
               :key="categorie.id"
               :value="categorie.id"
             >
-              {{ categorie.nom }}
+              {{ categorie.data().nom }}
             </ion-select-option>
           </ion-select>
 
@@ -198,6 +198,9 @@
       <ion-text v-if="erreurCategories" color="danger">
         <p>{{ erreurCategories }}</p>
       </ion-text>
+      <ion-text v-if="erreurLivres" color="danger">
+        <p>{{ erreurLivres }}</p>
+      </ion-text>
       <ion-text v-if="messageDemande" color="success"><p>{{ messageDemande }}</p></ion-text>
       <ion-text v-if="erreurTraitement" color="danger">
         <p>{{ erreurTraitement }}</p>
@@ -208,7 +211,7 @@
       <ion-list v-if="categories.length > 0">
         <ion-list-header>Catégories existantes</ion-list-header>
         <ion-item v-for="categorie in categories" :key="categorie.id">
-          <ion-label>{{ categorie.nom }}</ion-label>
+          <ion-label>{{ categorie.data().nom }}</ion-label>
         </ion-item>
       </ion-list>
     </ion-content>
@@ -216,7 +219,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   IonPage,
   IonHeader,
@@ -242,7 +245,7 @@ import {
 } from '@ionic/vue';
 import {
   chargerCategories,
-  type CategorieCatalogue,
+  chargerLivres,
 } from '@/services/catalogue';
 import {
   ajouterCategorie,
@@ -252,15 +255,16 @@ import {
   accepterDemande,
   chargerDemandesEnAttente,
   refuserDemande,
-  type DemandeEnAttente,
   chargerEmpruntsEnCours,
   retournerEmprunt,
-  type EmpruntEnCours,
 } from '@/services/emprunts';
+import type { Categorie, Emprunt, Livre } from '@/models/firestore';
+import type { QueryDocumentSnapshot } from 'firebase/firestore';
 
-const categories = ref<CategorieCatalogue[]>([]);
-const demandes = ref<DemandeEnAttente[]>([]);
-const empruntsEnCours = ref<EmpruntEnCours[]>([]);
+const categories = ref<QueryDocumentSnapshot<Categorie>[]>([]);
+const livres = ref<QueryDocumentSnapshot<Livre>[]>([]);
+const demandes = ref<QueryDocumentSnapshot<Emprunt>[]>([]);
+const empruntsEnCours = ref<QueryDocumentSnapshot<Emprunt>[]>([]);
 const nomCategorie = ref('');
 const titre = ref('');
 const auteur = ref('');
@@ -276,12 +280,21 @@ const retourEnCoursId = ref<string | null>(null);
 const message = ref('');
 const erreur = ref('');
 const erreurCategories = ref('');
+const erreurLivres = ref('');
 const messageDemande = ref('');
 const erreurDemandes = ref('');
 const erreurTraitement = ref('');
 const erreurEmpruntsEnCours = ref('');
 const messageRetour = ref('');
 const erreurRetour = ref('');
+
+const titresLivres = computed(
+  () => new Map(livres.value.map((livre) => [livre.id, livre.data().titre])),
+);
+
+function titreLivre(livreId: string): string {
+  return titresLivres.value.get(livreId) ?? 'Livre indisponible dans le catalogue';
+}
 
 async function chargerListeCategories(): Promise<void> {
   chargementCategories.value = true;
@@ -295,6 +308,17 @@ async function chargerListeCategories(): Promise<void> {
       : 'Impossible de charger les catégories.';
   } finally {
     chargementCategories.value = false;
+  }
+}
+
+async function chargerListeLivres(): Promise<void> {
+  erreurLivres.value = '';
+  try {
+    livres.value = await chargerLivres();
+  } catch (cause) {
+    erreurLivres.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible de charger les livres.';
   }
 }
 
@@ -399,14 +423,14 @@ async function creerLivre(): Promise<void> {
       auteur: auteur.value,
       description: description.value,
       categorieId: categorieId.value,
-      nombreExemplaires: Number(nombreExemplaires.value),
-    });
+    }, Number(nombreExemplaires.value));
     titre.value = '';
     auteur.value = '';
     description.value = '';
     categorieId.value = '';
     nombreExemplaires.value = '1';
     message.value = 'Livre et exemplaires ajoutés.';
+    await chargerListeLivres();
   } catch (cause) {
     erreur.value = cause instanceof Error
       ? cause.message
@@ -418,6 +442,7 @@ async function creerLivre(): Promise<void> {
 
 onIonViewWillEnter(() => {
   void chargerListeCategories();
+  void chargerListeLivres();
   void chargerDemandes();
   void chargerListeEmpruntsEnCours();
 });

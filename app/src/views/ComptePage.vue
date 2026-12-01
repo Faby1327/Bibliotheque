@@ -41,7 +41,8 @@ import {
 } from '@ionic/vue';
 import { useRouter } from 'vue-router';
 import { deconnecter, utilisateurConnecte } from '@/services/auth';
-import { lireRoleUtilisateur, type RoleUtilisateur } from '@/services/profil';
+import { lireRoleUtilisateur } from '@/services/profil';
+import type { RoleUtilisateur } from '@/models/firestore';
 
 const router = useRouter();
 const chargement = ref(false);

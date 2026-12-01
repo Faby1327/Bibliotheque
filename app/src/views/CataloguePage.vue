@@ -24,16 +24,16 @@
       <ion-list v-else>
         <ion-item v-for="livre in livres" :key="livre.id">
           <ion-label>
-            <h2>{{ livre.titre }}</h2>
-            <p>{{ livre.auteur }} · {{ livre.categorieNom }}</p>
-            <p>{{ livre.description }}</p>
+            <h2>{{ livre.data().titre }}</h2>
+            <p>{{ livre.data().auteur }} · {{ nomCategorie(livre.data().categorieId) }}</p>
+            <p>{{ livre.data().description }}</p>
             <p>
-              {{ livre.exemplairesDisponibles > 0
-                ? `${livre.exemplairesDisponibles} exemplaire(s) disponible(s)`
+              {{ nombreExemplaires(livre.id) > 0
+                ? `${nombreExemplaires(livre.id)} exemplaire(s) disponible(s)`
                 : 'Aucun exemplaire disponible' }}
             </p>
             <ion-button
-              v-if="role === 'membre' && livre.exemplairesDisponibles > 0"
+              v-if="role === 'membre' && nombreExemplaires(livre.id) > 0"
               size="small"
               :disabled="demandesEnCours.has(livre.id) || demandesEnvoyees.has(livre.id)"
               @click="demander(livre)"
@@ -68,13 +68,26 @@ import {
   IonItem,
   IonLabel,
 } from '@ionic/vue';
-import { ref } from 'vue';
-import { chargerCatalogue, type LivreCatalogue } from '@/services/catalogue';
+import { computed, ref } from 'vue';
+import {
+  chargerCategories,
+  chargerExemplairesDisponibles,
+  chargerLivres,
+} from '@/services/catalogue';
 import { demanderEmprunt } from '@/services/emprunts';
-import { lireRoleUtilisateur, type RoleUtilisateur } from '@/services/profil';
+import { lireRoleUtilisateur } from '@/services/profil';
 import { utilisateurConnecte } from '@/services/auth';
+import type {
+  Categorie,
+  Exemplaire,
+  Livre,
+  RoleUtilisateur,
+} from '@/models/firestore';
+import type { QueryDocumentSnapshot } from 'firebase/firestore';
 
-const livres = ref<LivreCatalogue[]>([]);
+const categories = ref<QueryDocumentSnapshot<Categorie>[]>([]);
+const livres = ref<QueryDocumentSnapshot<Livre>[]>([]);
+const exemplairesDisponibles = ref<QueryDocumentSnapshot<Exemplaire>[]>([]);
 const role = ref<RoleUtilisateur | null>(null);
 const chargement = ref(true);
 const erreur = ref<string | null>(null);
@@ -82,6 +95,26 @@ const demandesEnCours = ref(new Set<string>());
 const demandesEnvoyees = ref(new Set<string>());
 const messageDemande = ref('');
 const erreurDemande = ref('');
+
+const nomsCategories = computed(
+  () => new Map(categories.value.map((categorie) => [categorie.id, categorie.data().nom])),
+);
+const nombresExemplairesDisponibles = computed(() => {
+  const nombres = new Map<string, number>();
+  for (const exemplaire of exemplairesDisponibles.value) {
+    const livreId = exemplaire.data().livreId;
+    nombres.set(livreId, (nombres.get(livreId) ?? 0) + 1);
+  }
+  return nombres;
+});
+
+function nomCategorie(categorieId: string): string {
+  return nomsCategories.value.get(categorieId) ?? 'Catégorie inconnue';
+}
+
+function nombreExemplaires(livreId: string): number {
+  return nombresExemplairesDisponibles.value.get(livreId) ?? 0;
+}
 
 async function charger(): Promise<void> {
   chargement.value = true;
@@ -91,11 +124,15 @@ async function charger(): Promise<void> {
     const uid = utilisateurConnecte.value?.uid;
     if (!uid) throw new Error('Connecte-toi pour consulter le catalogue.');
 
-    const [catalogue, roleCompte] = await Promise.all([
-      chargerCatalogue(),
+    const [livresCharges, categoriesChargees, exemplairesCharges, roleCompte] = await Promise.all([
+      chargerLivres(),
+      chargerCategories(),
+      chargerExemplairesDisponibles(),
       lireRoleUtilisateur(uid),
     ]);
-    livres.value = catalogue;
+    livres.value = livresCharges;
+    categories.value = categoriesChargees;
+    exemplairesDisponibles.value = exemplairesCharges;
     role.value = roleCompte;
   } catch (cause) {
     erreur.value = cause instanceof Error
@@ -106,7 +143,7 @@ async function charger(): Promise<void> {
   }
 }
 
-async function demander(livre: LivreCatalogue): Promise<void> {
+async function demander(livre: QueryDocumentSnapshot<Livre>): Promise<void> {
   if (demandesEnCours.value.has(livre.id) || demandesEnvoyees.value.has(livre.id)) return;
 
   demandesEnCours.value = new Set(demandesEnCours.value).add(livre.id);
@@ -116,7 +153,7 @@ async function demander(livre: LivreCatalogue): Promise<void> {
   try {
     await demanderEmprunt(livre.id);
     demandesEnvoyees.value = new Set(demandesEnvoyees.value).add(livre.id);
-    messageDemande.value = `Demande envoyée pour « ${livre.titre} ».`;
+    messageDemande.value = `Demande envoyée pour « ${livre.data().titre} ».`;
     await charger();
   } catch (cause) {
     erreurDemande.value = cause instanceof Error

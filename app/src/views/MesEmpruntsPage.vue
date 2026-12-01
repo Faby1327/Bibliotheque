@@ -24,8 +24,8 @@
       <ion-list v-else>
         <ion-item v-for="emprunt in emprunts" :key="emprunt.id">
           <ion-label>
-            <h2>{{ emprunt.titreLivre }}</h2>
-            <p>{{ libelleStatut(emprunt.statut) }}</p>
+            <h2>{{ titreLivre(emprunt.data().livreId) }}</h2>
+            <p>{{ libelleStatut(emprunt.data().statut) }}</p>
           </ion-label>
         </ion-item>
       </ion-list>
@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
   IonPage,
   IonHeader,
@@ -50,15 +50,25 @@ import {
   onIonViewWillEnter,
 } from '@ionic/vue';
 import { utilisateurConnecte } from '@/services/auth';
+import { chargerLivres } from '@/services/catalogue';
 import {
   chargerEmpruntsUtilisateur,
-  type EmpruntUtilisateur,
-  type StatutEmprunt,
 } from '@/services/emprunts';
+import type { Emprunt, Livre, StatutEmprunt } from '@/models/firestore';
+import type { QueryDocumentSnapshot } from 'firebase/firestore';
 
-const emprunts = ref<EmpruntUtilisateur[]>([]);
+const emprunts = ref<QueryDocumentSnapshot<Emprunt>[]>([]);
+const livres = ref<QueryDocumentSnapshot<Livre>[]>([]);
 const chargement = ref(true);
 const erreur = ref<string | null>(null);
+
+const titresLivres = computed(
+  () => new Map(livres.value.map((livre) => [livre.id, livre.data().titre])),
+);
+
+function titreLivre(livreId: string): string {
+  return titresLivres.value.get(livreId) ?? 'Livre indisponible dans le catalogue';
+}
 
 function libelleStatut(statut: StatutEmprunt): string {
   switch (statut) {
@@ -80,7 +90,12 @@ async function charger(): Promise<void> {
   try {
     const uid = utilisateurConnecte.value?.uid;
     if (!uid) throw new Error('Connecte-toi pour consulter tes emprunts.');
-    emprunts.value = await chargerEmpruntsUtilisateur(uid);
+    const [empruntsCharges, livresCharges] = await Promise.all([
+      chargerEmpruntsUtilisateur(uid),
+      chargerLivres(),
+    ]);
+    emprunts.value = empruntsCharges;
+    livres.value = livresCharges;
   } catch (cause) {
     erreur.value = cause instanceof Error
       ? cause.message
