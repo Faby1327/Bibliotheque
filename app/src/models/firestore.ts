@@ -26,6 +26,7 @@ export interface Exemplaire {
   livreId: string;
   statut: StatutExemplaire;
   empruntId: string | null;
+  codeExemplaire: string;
 }
 
 export interface Emprunt {

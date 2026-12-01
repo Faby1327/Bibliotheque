@@ -58,6 +58,10 @@ function estStatutEmprunt(value: unknown): value is StatutEmprunt {
     || value === 'retourne';
 }
 
+function estCodeExemplaire(value: unknown): value is string {
+  return typeof value === 'string' && /^EX\d{3}$/.test(value);
+}
+
 function estDate(value: unknown): boolean {
   return value instanceof Timestamp;
 }
@@ -95,9 +99,10 @@ function estLivre(donnees: DocumentData): donnees is Livre {
 function estExemplaire(donnees: DocumentData): donnees is Exemplaire {
   if (
     !estObjet(donnees)
-    || !aLesChamps(donnees, ['livreId', 'statut', 'empruntId'])
+    || !aLesChamps(donnees, ['livreId', 'statut', 'empruntId', 'codeExemplaire'])
     || !estTexte(donnees.livreId)
     || !estStatutExemplaire(donnees.statut)
+    || !estCodeExemplaire(donnees.codeExemplaire)
   ) {
     return false;
   }

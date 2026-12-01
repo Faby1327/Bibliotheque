@@ -39,12 +39,13 @@ export async function ajouterLivreAvecExemplaires(
     categorieId: livre.categorieId,
   });
 
-  for (let index = 0; index < nombreExemplaires; index += 1) {
+  for (let index = 1; index <= nombreExemplaires; index += 1) {
     const exemplaireRef = doc(collectionsFirestore.exemplaires);
     const exemplaire: Exemplaire = {
       livreId: livreRef.id,
       statut: 'disponible',
       empruntId: null,
+      codeExemplaire: `EX${String(index).padStart(3, '0')}`,
     };
     batch.set(exemplaireRef, exemplaire);
   }

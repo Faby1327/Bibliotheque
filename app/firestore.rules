@@ -63,9 +63,21 @@ service cloud.firestore {
     }
 
     function exemplaireValide(donnees) {
-      return donnees.keys().hasAll(['livreId', 'statut', 'empruntId'])
-        && donnees.keys().hasOnly(['livreId', 'statut', 'empruntId'])
+      return donnees.keys().hasAll([
+          'livreId',
+          'statut',
+          'empruntId',
+          'codeExemplaire'
+        ])
+        && donnees.keys().hasOnly([
+          'livreId',
+          'statut',
+          'empruntId',
+          'codeExemplaire'
+        ])
         && texteValide(donnees.livreId)
+        && donnees.codeExemplaire is string
+        && donnees.codeExemplaire.matches('^EX[0-9]{3}$')
         && (
           (donnees.statut == 'disponible' && donnees.empruntId == null)
           || (

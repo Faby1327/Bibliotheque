@@ -36,7 +36,7 @@
               <ion-label>
                 <h2>{{ titreLivre(emprunt.data().livreId) }}</h2>
                 <p>Membre : {{ nomUtilisateur(emprunt.data().utilisateurId) }}</p>
-                <p>Exemplaire : {{ emprunt.data().exemplaireId }}</p>
+                <p>Exemplaire : {{ codeLisibleExemplaire(emprunt.data().exemplaireId) }}</p>
                 <ion-button
                   size="small"
                   :disabled="retourEnCoursId !== null || demandeEnCoursId !== null"
@@ -81,7 +81,7 @@
               <ion-label>
                 <h2>{{ titreLivre(demande.data().livreId) }}</h2>
                 <p>Membre : {{ nomUtilisateur(demande.data().utilisateurId) }}</p>
-                <p>Exemplaire : {{ demande.data().exemplaireId }}</p>
+                <p>Exemplaire : {{ codeLisibleExemplaire(demande.data().exemplaireId) }}</p>
                 <div class="actions-demande">
                   <ion-button
                     size="small"
@@ -210,6 +210,9 @@
       <ion-text v-if="erreurUtilisateurs" color="danger">
         <p>{{ erreurUtilisateurs }}</p>
       </ion-text>
+      <ion-text v-if="erreurExemplaires" color="danger">
+        <p>{{ erreurExemplaires }}</p>
+      </ion-text>
 
       <ion-list v-if="categories.length > 0">
         <ion-list-header>Catégories existantes</ion-list-header>
@@ -248,6 +251,7 @@ import {
 } from '@ionic/vue';
 import {
   chargerCategories,
+  chargerExemplaires,
   chargerLivres,
 } from '@/services/catalogue';
 import {
@@ -262,13 +266,20 @@ import {
   retournerEmprunt,
 } from '@/services/emprunts';
 import { chargerProfilsUtilisateurs } from '@/services/profil';
-import type { Categorie, Emprunt, Livre, Utilisateur } from '@/models/firestore';
+import type {
+  Categorie,
+  Emprunt,
+  Exemplaire,
+  Livre,
+  Utilisateur,
+} from '@/models/firestore';
 import type { QueryDocumentSnapshot } from 'firebase/firestore';
 
 const categories = ref<QueryDocumentSnapshot<Categorie>[]>([]);
 const livres = ref<QueryDocumentSnapshot<Livre>[]>([]);
 const demandes = ref<QueryDocumentSnapshot<Emprunt>[]>([]);
 const empruntsEnCours = ref<QueryDocumentSnapshot<Emprunt>[]>([]);
+const exemplaires = ref<QueryDocumentSnapshot<Exemplaire>[]>([]);
 const profilsUtilisateurs = ref<QueryDocumentSnapshot<Utilisateur>[]>([]);
 const nomCategorie = ref('');
 const titre = ref('');
@@ -293,12 +304,18 @@ const erreurEmpruntsEnCours = ref('');
 const messageRetour = ref('');
 const erreurRetour = ref('');
 const erreurUtilisateurs = ref('');
+const erreurExemplaires = ref('');
 
 const titresLivres = computed(
   () => new Map(livres.value.map((livre) => [livre.id, livre.data().titre])),
 );
 const nomsUtilisateurs = computed(
   () => new Map(profilsUtilisateurs.value.map((profil) => [profil.id, profil.data().nom])),
+);
+const codesExemplaires = computed(
+  () => new Map(exemplaires.value.map(
+    (exemplaire) => [exemplaire.id, exemplaire.data().codeExemplaire],
+  )),
 );
 
 function titreLivre(livreId: string): string {
@@ -307,6 +324,10 @@ function titreLivre(livreId: string): string {
 
 function nomUtilisateur(uid: string): string {
   return nomsUtilisateurs.value.get(uid) || 'Nom non renseigné';
+}
+
+function codeLisibleExemplaire(exemplaireId: string): string {
+  return codesExemplaires.value.get(exemplaireId) ?? 'Code inconnu';
 }
 
 async function chargerListeCategories(): Promise<void> {
@@ -343,6 +364,17 @@ async function chargerListeUtilisateurs(): Promise<void> {
     erreurUtilisateurs.value = cause instanceof Error
       ? cause.message
       : 'Impossible de charger les noms des utilisateurs.';
+  }
+}
+
+async function chargerListeExemplaires(): Promise<void> {
+  erreurExemplaires.value = '';
+  try {
+    exemplaires.value = await chargerExemplaires();
+  } catch (cause) {
+    erreurExemplaires.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible de charger les codes des exemplaires.';
   }
 }
 
@@ -467,6 +499,7 @@ async function creerLivre(): Promise<void> {
 onIonViewWillEnter(() => {
   void chargerListeCategories();
   void chargerListeLivres();
+  void chargerListeExemplaires();
   void chargerListeUtilisateurs();
   void chargerDemandes();
   void chargerListeEmpruntsEnCours();

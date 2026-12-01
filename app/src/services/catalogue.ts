@@ -17,6 +17,11 @@ export async function chargerLivres(): Promise<QueryDocumentSnapshot<Livre>[]> {
   return resultat.docs;
 }
 
+export async function chargerExemplaires(): Promise<QueryDocumentSnapshot<Exemplaire>[]> {
+  const resultat = await getDocs(collectionsFirestore.exemplaires);
+  return resultat.docs;
+}
+
 export async function chargerExemplairesDisponibles():
 Promise<QueryDocumentSnapshot<Exemplaire>[]> {
   const resultat = await getDocs(query(
