@@ -20,6 +20,13 @@ export interface DemandeEnAttente {
   exemplaireId: string;
 }
 
+export interface EmpruntEnCours {
+  id: string;
+  utilisateurId: string;
+  titreLivre: string;
+  exemplaireId: string;
+}
+
 export interface EmpruntUtilisateur {
   id: string;
   livreId: string;
@@ -198,6 +205,64 @@ export async function refuserDemande(empruntId: string): Promise<void> {
     transaction.update(empruntRef, {
       statut: 'refuse',
       traiteLe: serverTimestamp(),
+    });
+  });
+}
+
+export async function chargerEmpruntsEnCours(): Promise<EmpruntEnCours[]> {
+  const [empruntsResultat, livresResultat] = await Promise.all([
+    getDocs(query(collection(firestore, 'emprunts'), where('statut', '==', 'en_cours'))),
+    getDocs(collection(firestore, 'livres')),
+  ]);
+  const titresLivres = new Map<string, string>();
+
+  for (const document of livresResultat.docs) {
+    titresLivres.set(document.id, lireTexte(document.data(), 'titre', document.id));
+  }
+
+  return empruntsResultat.docs.map((document) => {
+    const donnees = document.data();
+    const livreId = lireIdentifiant(donnees, 'livreId', document.id);
+
+    return {
+      id: document.id,
+      utilisateurId: lireIdentifiant(donnees, 'utilisateurId', document.id),
+      titreLivre: titresLivres.get(livreId) ?? 'Livre indisponible dans le catalogue',
+      exemplaireId: lireIdentifiant(donnees, 'exemplaireId', document.id),
+    };
+  });
+}
+
+export async function retournerEmprunt(empruntId: string): Promise<void> {
+  const empruntRef = doc(firestore, 'emprunts', empruntId);
+
+  await runTransaction(firestore, async (transaction) => {
+    const emprunt = await transaction.get(empruntRef);
+    if (!emprunt.exists() || emprunt.data().statut !== 'en_cours') {
+      throw new Error('Cet emprunt n’est plus en cours.');
+    }
+
+    const donneesEmprunt = emprunt.data();
+    const exemplaireId = lireIdentifiant(donneesEmprunt, 'exemplaireId', empruntId);
+    const livreId = lireIdentifiant(donneesEmprunt, 'livreId', empruntId);
+    const exemplaireRef = doc(firestore, 'exemplaires', exemplaireId);
+    const exemplaire = await transaction.get(exemplaireRef);
+
+    if (
+      !exemplaire.exists()
+      || exemplaire.data().statut !== 'emprunte'
+      || exemplaire.data().livreId !== livreId
+    ) {
+      throw new Error('L’exemplaire ne correspond pas à cet emprunt ou n’est pas emprunté.');
+    }
+
+    transaction.update(exemplaireRef, {
+      statut: 'disponible',
+      empruntEnAttenteId: deleteField(),
+    });
+    transaction.update(empruntRef, {
+      statut: 'retourne',
+      dateRetour: serverTimestamp(),
     });
   });
 }

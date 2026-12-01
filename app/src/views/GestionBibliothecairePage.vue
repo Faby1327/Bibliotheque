@@ -9,6 +9,51 @@
     <ion-content class="ion-padding">
       <ion-card>
         <ion-card-header>
+          <ion-card-title>Emprunts en cours</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-button
+            fill="outline"
+            :disabled="chargementEmpruntsEnCours"
+            @click="chargerListeEmpruntsEnCours"
+          >
+            Actualiser les emprunts
+          </ion-button>
+
+          <div v-if="chargementEmpruntsEnCours" class="etat">
+            <ion-spinner name="crescent" />
+            <ion-text color="medium">Chargement des emprunts…</ion-text>
+          </div>
+          <ion-text v-else-if="erreurEmpruntsEnCours" color="danger">
+            <p>{{ erreurEmpruntsEnCours }}</p>
+          </ion-text>
+          <ion-text v-else-if="empruntsEnCours.length === 0" color="medium">
+            <p>Aucun emprunt en cours.</p>
+          </ion-text>
+
+          <ion-list v-else>
+            <ion-item v-for="emprunt in empruntsEnCours" :key="emprunt.id">
+              <ion-label>
+                <h2>{{ emprunt.titreLivre }}</h2>
+                <p>Membre : {{ emprunt.utilisateurId }}</p>
+                <p>Exemplaire : {{ emprunt.exemplaireId }}</p>
+                <ion-button
+                  size="small"
+                  :disabled="retourEnCoursId !== null || demandeEnCoursId !== null"
+                  @click="enregistrerRetour(emprunt.id)"
+                >
+                  {{ retourEnCoursId === emprunt.id
+                    ? 'Enregistrement…'
+                    : 'Enregistrer le retour' }}
+                </ion-button>
+              </ion-label>
+            </ion-item>
+          </ion-list>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header>
           <ion-card-title>Demandes d’emprunt en attente</ion-card-title>
         </ion-card-header>
         <ion-card-content>
@@ -40,7 +85,7 @@
                 <div class="actions-demande">
                   <ion-button
                     size="small"
-                    :disabled="demandeEnCoursId !== null"
+                    :disabled="demandeEnCoursId !== null || retourEnCoursId !== null"
                     @click="traiterDemande(demande.id, true)"
                   >
                     Accepter
@@ -49,7 +94,7 @@
                     size="small"
                     color="medium"
                     fill="outline"
-                    :disabled="demandeEnCoursId !== null"
+                    :disabled="demandeEnCoursId !== null || retourEnCoursId !== null"
                     @click="traiterDemande(demande.id, false)"
                   >
                     Refuser
@@ -157,6 +202,8 @@
       <ion-text v-if="erreurTraitement" color="danger">
         <p>{{ erreurTraitement }}</p>
       </ion-text>
+      <ion-text v-if="messageRetour" color="success"><p>{{ messageRetour }}</p></ion-text>
+      <ion-text v-if="erreurRetour" color="danger"><p>{{ erreurRetour }}</p></ion-text>
 
       <ion-list v-if="categories.length > 0">
         <ion-list-header>Catégories existantes</ion-list-header>
@@ -206,10 +253,14 @@ import {
   chargerDemandesEnAttente,
   refuserDemande,
   type DemandeEnAttente,
+  chargerEmpruntsEnCours,
+  retournerEmprunt,
+  type EmpruntEnCours,
 } from '@/services/emprunts';
 
 const categories = ref<CategorieCatalogue[]>([]);
 const demandes = ref<DemandeEnAttente[]>([]);
+const empruntsEnCours = ref<EmpruntEnCours[]>([]);
 const nomCategorie = ref('');
 const titre = ref('');
 const auteur = ref('');
@@ -218,14 +269,19 @@ const categorieId = ref('');
 const nombreExemplaires = ref('1');
 const chargementCategories = ref(true);
 const chargementDemandes = ref(true);
+const chargementEmpruntsEnCours = ref(true);
 const enregistrement = ref(false);
 const demandeEnCoursId = ref<string | null>(null);
+const retourEnCoursId = ref<string | null>(null);
 const message = ref('');
 const erreur = ref('');
 const erreurCategories = ref('');
 const messageDemande = ref('');
 const erreurDemandes = ref('');
 const erreurTraitement = ref('');
+const erreurEmpruntsEnCours = ref('');
+const messageRetour = ref('');
+const erreurRetour = ref('');
 
 async function chargerListeCategories(): Promise<void> {
   chargementCategories.value = true;
@@ -257,6 +313,21 @@ async function chargerDemandes(): Promise<void> {
   }
 }
 
+async function chargerListeEmpruntsEnCours(): Promise<void> {
+  chargementEmpruntsEnCours.value = true;
+  erreurEmpruntsEnCours.value = '';
+
+  try {
+    empruntsEnCours.value = await chargerEmpruntsEnCours();
+  } catch (cause) {
+    erreurEmpruntsEnCours.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible de charger les emprunts en cours.';
+  } finally {
+    chargementEmpruntsEnCours.value = false;
+  }
+}
+
 async function traiterDemande(empruntId: string, accepter: boolean): Promise<void> {
   demandeEnCoursId.value = empruntId;
   erreurTraitement.value = '';
@@ -277,6 +348,24 @@ async function traiterDemande(empruntId: string, accepter: boolean): Promise<voi
       : 'Impossible de traiter cette demande.';
   } finally {
     demandeEnCoursId.value = null;
+  }
+}
+
+async function enregistrerRetour(empruntId: string): Promise<void> {
+  retourEnCoursId.value = empruntId;
+  erreurRetour.value = '';
+  messageRetour.value = '';
+
+  try {
+    await retournerEmprunt(empruntId);
+    messageRetour.value = 'Retour enregistré ; l’exemplaire est de nouveau disponible.';
+    await chargerListeEmpruntsEnCours();
+  } catch (cause) {
+    erreurRetour.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible d’enregistrer le retour.';
+  } finally {
+    retourEnCoursId.value = null;
   }
 }
 
@@ -330,6 +419,7 @@ async function creerLivre(): Promise<void> {
 onIonViewWillEnter(() => {
   void chargerListeCategories();
   void chargerDemandes();
+  void chargerListeEmpruntsEnCours();
 });
 </script>
 
