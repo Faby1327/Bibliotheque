@@ -26,6 +26,16 @@
 
           <form class="auth-form" @submit.prevent="soumettre">
             <ion-input
+              v-if="mode === 'inscription'"
+              v-model="nomUtilisateur"
+              type="text"
+              label="Nom d’affichage"
+              label-placement="stacked"
+              autocomplete="name"
+              :maxlength="60"
+              required
+            />
+            <ion-input
               v-model="email"
               type="email"
               label="Adresse e-mail"
@@ -78,6 +88,7 @@ import { connecter, erreurInitialisationAuth, inscrire } from '@/services/auth';
 
 const router = useRouter();
 const mode = ref<'connexion' | 'inscription'>('connexion');
+const nomUtilisateur = ref('');
 const email = ref('');
 const motDePasse = ref('');
 const confirmation = ref('');
@@ -132,6 +143,11 @@ async function soumettre(): Promise<void> {
   }
 
   if (mode.value === 'inscription') {
+    if (!nomUtilisateur.value.trim()) {
+      erreur.value = 'Saisis ton nom d’affichage.';
+      return;
+    }
+
     if (motDePasse.value.length < 6) {
       erreur.value = 'Le mot de passe doit contenir au moins 6 caractères.';
       return;
@@ -147,7 +163,7 @@ async function soumettre(): Promise<void> {
 
   try {
     if (mode.value === 'inscription') {
-      await inscrire(email.value.trim(), motDePasse.value);
+      await inscrire(email.value.trim(), motDePasse.value, nomUtilisateur.value);
     } else {
       await connecter(email.value.trim(), motDePasse.value);
     }

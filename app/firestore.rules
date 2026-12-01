@@ -24,12 +24,26 @@ service cloud.firestore {
       return valeur is string && valeur.size() > 0;
     }
 
+    function nomUtilisateurValide(valeur) {
+      return texteValide(valeur) && valeur.size() <= 60;
+    }
+
     function utilisateurValide(donnees) {
       return donnees.keys().hasAll(['role'])
         && donnees.keys().hasOnly(['role', 'creeLe', 'nom'])
         && donnees.role in ['membre', 'bibliothecaire']
         && (!('creeLe' in donnees) || donnees.creeLe is timestamp)
-        && (!('nom' in donnees) || texteValide(donnees.nom));
+        && (
+          (
+            donnees.role == 'membre'
+            && 'nom' in donnees
+            && nomUtilisateurValide(donnees.nom)
+          )
+          || (
+            donnees.role == 'bibliothecaire'
+            && (!('nom' in donnees) || nomUtilisateurValide(donnees.nom))
+          )
+        );
     }
 
     function categorieValide(donnees) {

@@ -38,10 +38,15 @@ onAuthStateChanged(
   },
 );
 
-export async function inscrire(email: string, motDePasse: string): Promise<User> {
+export async function inscrire(email: string, motDePasse: string, nom: string): Promise<User> {
+  const nomNormalise = nom.trim();
+  if (!nomNormalise || nomNormalise.length > 60) {
+    throw new Error('Le nom d’affichage doit contenir entre 1 et 60 caractères.');
+  }
+
   const resultat = await createUserWithEmailAndPassword(firebaseAuth, email, motDePasse);
   utilisateurConnecte.value = resultat.user;
-  await initialiserProfilMembre(resultat.user.uid);
+  await initialiserProfilMembre(resultat.user.uid, nomNormalise);
   return resultat.user;
 }
 

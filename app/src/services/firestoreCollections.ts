@@ -37,6 +37,10 @@ function estTexte(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+function estNomUtilisateur(value: unknown): value is string {
+  return estTexte(value) && value.length <= 60;
+}
+
 function estRoleUtilisateur(value: unknown): value is RoleUtilisateur {
   return value === 'membre' || value === 'bibliothecaire';
 }
@@ -63,7 +67,13 @@ function estUtilisateur(donnees: DocumentData): donnees is Utilisateur {
     && aLesChamps(donnees, ['role'], ['role', 'creeLe', 'nom'])
     && estRoleUtilisateur(donnees.role)
     && (!('creeLe' in donnees) || estDate(donnees.creeLe))
-    && (!('nom' in donnees) || estTexte(donnees.nom));
+    && (
+      (donnees.role === 'membre' && 'nom' in donnees && estNomUtilisateur(donnees.nom))
+      || (
+        donnees.role === 'bibliothecaire'
+        && (!('nom' in donnees) || estNomUtilisateur(donnees.nom))
+      )
+    );
 }
 
 function estCategorie(donnees: DocumentData): donnees is Categorie {
