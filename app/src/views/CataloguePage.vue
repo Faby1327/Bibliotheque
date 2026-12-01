@@ -117,6 +117,7 @@ async function demander(livre: LivreCatalogue): Promise<void> {
     await demanderEmprunt(livre.id);
     demandesEnvoyees.value = new Set(demandesEnvoyees.value).add(livre.id);
     messageDemande.value = `Demande envoyée pour « ${livre.titre} ».`;
+    await charger();
   } catch (cause) {
     erreurDemande.value = cause instanceof Error
       ? cause.message

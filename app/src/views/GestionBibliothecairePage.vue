@@ -9,6 +9,60 @@
     <ion-content class="ion-padding">
       <ion-card>
         <ion-card-header>
+          <ion-card-title>Demandes d’emprunt en attente</ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-button
+            fill="outline"
+            :disabled="chargementDemandes"
+            @click="chargerDemandes"
+          >
+            Actualiser les demandes
+          </ion-button>
+
+          <div v-if="chargementDemandes" class="etat">
+            <ion-spinner name="crescent" />
+            <ion-text color="medium">Chargement des demandes…</ion-text>
+          </div>
+          <ion-text v-else-if="erreurDemandes" color="danger">
+            <p>{{ erreurDemandes }}</p>
+          </ion-text>
+          <ion-text v-else-if="demandes.length === 0" color="medium">
+            <p>Aucune demande en attente.</p>
+          </ion-text>
+
+          <ion-list v-else>
+            <ion-item v-for="demande in demandes" :key="demande.id">
+              <ion-label>
+                <h2>{{ demande.titreLivre }}</h2>
+                <p>Membre : {{ demande.utilisateurId }}</p>
+                <p>Exemplaire : {{ demande.exemplaireId }}</p>
+                <div class="actions-demande">
+                  <ion-button
+                    size="small"
+                    :disabled="demandeEnCoursId !== null"
+                    @click="traiterDemande(demande.id, true)"
+                  >
+                    Accepter
+                  </ion-button>
+                  <ion-button
+                    size="small"
+                    color="medium"
+                    fill="outline"
+                    :disabled="demandeEnCoursId !== null"
+                    @click="traiterDemande(demande.id, false)"
+                  >
+                    Refuser
+                  </ion-button>
+                </div>
+              </ion-label>
+            </ion-item>
+          </ion-list>
+        </ion-card-content>
+      </ion-card>
+
+      <ion-card>
+        <ion-card-header>
           <ion-card-title>Ajouter une catégorie</ion-card-title>
         </ion-card-header>
         <ion-card-content>
@@ -99,6 +153,10 @@
       <ion-text v-if="erreurCategories" color="danger">
         <p>{{ erreurCategories }}</p>
       </ion-text>
+      <ion-text v-if="messageDemande" color="success"><p>{{ messageDemande }}</p></ion-text>
+      <ion-text v-if="erreurTraitement" color="danger">
+        <p>{{ erreurTraitement }}</p>
+      </ion-text>
 
       <ion-list v-if="categories.length > 0">
         <ion-list-header>Catégories existantes</ion-list-header>
@@ -111,7 +169,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import {
   IonPage,
   IonHeader,
@@ -132,6 +190,8 @@ import {
   IonListHeader,
   IonItem,
   IonLabel,
+  IonSpinner,
+  onIonViewWillEnter,
 } from '@ionic/vue';
 import {
   chargerCategories,
@@ -141,8 +201,15 @@ import {
   ajouterCategorie,
   ajouterLivreAvecExemplaires,
 } from '@/services/gestionCatalogue';
+import {
+  accepterDemande,
+  chargerDemandesEnAttente,
+  refuserDemande,
+  type DemandeEnAttente,
+} from '@/services/emprunts';
 
 const categories = ref<CategorieCatalogue[]>([]);
+const demandes = ref<DemandeEnAttente[]>([]);
 const nomCategorie = ref('');
 const titre = ref('');
 const auteur = ref('');
@@ -150,10 +217,15 @@ const description = ref('');
 const categorieId = ref('');
 const nombreExemplaires = ref('1');
 const chargementCategories = ref(true);
+const chargementDemandes = ref(true);
 const enregistrement = ref(false);
+const demandeEnCoursId = ref<string | null>(null);
 const message = ref('');
 const erreur = ref('');
 const erreurCategories = ref('');
+const messageDemande = ref('');
+const erreurDemandes = ref('');
+const erreurTraitement = ref('');
 
 async function chargerListeCategories(): Promise<void> {
   chargementCategories.value = true;
@@ -167,6 +239,44 @@ async function chargerListeCategories(): Promise<void> {
       : 'Impossible de charger les catégories.';
   } finally {
     chargementCategories.value = false;
+  }
+}
+
+async function chargerDemandes(): Promise<void> {
+  chargementDemandes.value = true;
+  erreurDemandes.value = '';
+
+  try {
+    demandes.value = await chargerDemandesEnAttente();
+  } catch (cause) {
+    erreurDemandes.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible de charger les demandes.';
+  } finally {
+    chargementDemandes.value = false;
+  }
+}
+
+async function traiterDemande(empruntId: string, accepter: boolean): Promise<void> {
+  demandeEnCoursId.value = empruntId;
+  erreurTraitement.value = '';
+  messageDemande.value = '';
+
+  try {
+    if (accepter) {
+      await accepterDemande(empruntId);
+      messageDemande.value = 'Demande acceptée ; l’exemplaire est maintenant emprunté.';
+    } else {
+      await refuserDemande(empruntId);
+      messageDemande.value = 'Demande refusée.';
+    }
+    await chargerDemandes();
+  } catch (cause) {
+    erreurTraitement.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible de traiter cette demande.';
+  } finally {
+    demandeEnCoursId.value = null;
   }
 }
 
@@ -217,5 +327,26 @@ async function creerLivre(): Promise<void> {
   }
 }
 
-onMounted(chargerListeCategories);
+onIonViewWillEnter(() => {
+  void chargerListeCategories();
+  void chargerDemandes();
+});
 </script>
+
+<style scoped>
+.etat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  text-align: center;
+}
+
+.actions-demande {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+</style>
