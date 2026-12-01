@@ -28,12 +28,16 @@
         <ion-spinner />
       </div>
 
-      <div v-else-if="erreur" class="ion-padding">
+      <ion-text v-if="erreurFavoris" color="danger" class="ion-padding">
+        <p>{{ erreurFavoris }}</p>
+      </ion-text>
+
+      <div v-if="erreur" class="ion-padding">
         <ion-text color="danger"><p>{{ erreur }}</p></ion-text>
         <ion-button expand="block" @click="charger">Réessayer</ion-button>
       </div>
 
-      <ion-list v-else>
+      <ion-list v-if="!chargement && !erreur">
         <ion-item
           v-for="plat in platsFiltres"
           :key="plat.id"
@@ -52,6 +56,7 @@
             slot="end"
             fill="clear"
             color="danger"
+            :disabled="chargementFavoris || sauvegardeFavoris"
             :aria-label="estFavori(plat.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
             @click.stop.prevent="basculer(plat.id)"
           >
@@ -102,7 +107,13 @@ const recherche = ref('');
 const categorieChoisie = ref('toutes');
 
 const { ajouter } = usePanier();
-const { estFavori, basculer } = useFavoris();
+const {
+  estFavori,
+  basculer,
+  chargementFavoris,
+  sauvegardeFavoris,
+  erreurFavoris,
+} = useFavoris();
 
 const platsFiltres = computed(() => {
   const mot = recherche.value.trim().toLowerCase();

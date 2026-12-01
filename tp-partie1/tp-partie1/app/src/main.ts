@@ -5,7 +5,6 @@ import App from './App.vue';
 import router from './router';
 import './services/firebase';
 import { restaurerPanier } from './composables/usePanier';
-import { restaurerFavoris } from './composables/useFavoris';
 
 defineCustomElements(window);
 
@@ -30,7 +29,7 @@ const app = createApp(App)
   .use(IonicVue)   // active Ionic dans Vue
   .use(router);    // active la navigation
 
-// On attend que le routeur, le panier et les favoris soient prêts avant l'affichage
-Promise.all([router.isReady(), restaurerPanier(), restaurerFavoris()]).then(() => {
+// On attend que le routeur et le panier local soient prêts avant l'affichage
+Promise.all([router.isReady(), restaurerPanier()]).then(() => {
   app.mount('#app');
 });

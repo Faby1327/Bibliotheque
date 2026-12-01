@@ -32,6 +32,7 @@
             expand="block"
             fill="outline"
             color="danger"
+            :disabled="chargementFavoris || sauvegardeFavoris"
             :aria-label="estFavori(plat.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
             @click="basculer(plat.id)"
           >
@@ -41,6 +42,7 @@
             />
             {{ estFavori(plat.id) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}
           </ion-button>
+          <ion-text v-if="erreurFavoris" color="danger"><p>{{ erreurFavoris }}</p></ion-text>
         </ion-card-content>
       </ion-card>
 
@@ -71,7 +73,13 @@ import type { Plat } from '@/types/gargote';
 const route = useRoute();
 const ionRouter = useIonRouter();
 const { ajouter } = usePanier();
-const { estFavori, basculer } = useFavoris();
+const {
+  estFavori,
+  basculer,
+  chargementFavoris,
+  sauvegardeFavoris,
+  erreurFavoris,
+} = useFavoris();
 
 const plat = ref<Plat | null>(null);
 const erreur = ref<string | null>(null);
