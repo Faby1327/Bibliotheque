@@ -87,7 +87,7 @@
                 <ion-icon :icon="checkmarkDoneOutline" />
                 Retourné le : {{ formaterDate(emprunt.data().dateRetour) }}
               </p>
-              <div v-if="statutChoisi === 'en_attente'" class="actions">
+              <div v-if="statutChoisi === 'en_attente'" class="actions actions--paire">
                 <button
                   type="button"
                   class="btn btn--primaire btn--petit"
@@ -406,6 +406,21 @@ onIonViewWillEnter(() => {
 </script>
 
 <style scoped>
+.carte-livre .couverture {
+  width: 108px;
+}
+
+.actions--paire {
+  flex-wrap: nowrap;
+  align-self: stretch;
+}
+
+.actions--paire .btn {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+
 .carte-livre .couverture img {
   width: 100%;
   height: 100%;
