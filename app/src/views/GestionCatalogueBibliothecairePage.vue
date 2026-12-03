@@ -24,6 +24,12 @@
         <ion-list v-if="livres.length > 0">
           <ion-list-header>Livres</ion-list-header>
           <ion-item v-for="livre in livres" :key="livre.id">
+            <ion-thumbnail v-if="livre.data().couvertureBase64" slot="start">
+              <img
+                :src="livre.data().couvertureBase64"
+                :alt="`Couverture de ${livre.data().titre}`"
+              />
+            </ion-thumbnail>
             <ion-label>
               <h2>{{ livre.data().titre }}</h2>
               <p>{{ livre.data().auteur }} · {{ libelleCategorie(livre.data().categorieId) }}</p>
@@ -58,6 +64,7 @@ import {
   IonListHeader,
   IonItem,
   IonLabel,
+  IonThumbnail,
   onIonViewWillEnter,
 } from '@ionic/vue';
 import { useRouter } from 'vue-router';

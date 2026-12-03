@@ -87,13 +87,24 @@ function estCategorie(donnees: DocumentData): donnees is Categorie {
     && (!('description' in donnees) || typeof donnees.description === 'string');
 }
 
+function estCouvertureBase64(value: unknown): value is string {
+  return typeof value === 'string'
+    && value.length <= 700_000
+    && /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
+}
+
 function estLivre(donnees: DocumentData): donnees is Livre {
   return estObjet(donnees)
-    && aLesChamps(donnees, ['titre', 'auteur', 'description', 'categorieId'])
+    && aLesChamps(
+      donnees,
+      ['titre', 'auteur', 'description', 'categorieId'],
+      ['titre', 'auteur', 'description', 'categorieId', 'couvertureBase64'],
+    )
     && estTexte(donnees.titre)
     && estTexte(donnees.auteur)
     && estTexte(donnees.description)
-    && estTexte(donnees.categorieId);
+    && estTexte(donnees.categorieId)
+    && (!('couvertureBase64' in donnees) || estCouvertureBase64(donnees.couvertureBase64));
 }
 
 function estExemplaire(donnees: DocumentData): donnees is Exemplaire {

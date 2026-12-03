@@ -59,6 +59,45 @@
             required
           />
 
+          <div class="couverture">
+            <ion-text color="medium">
+              <p>Couverture (JPG/JPEG, PNG ou WebP, 500 Ko maximum)</p>
+            </ion-text>
+            <input
+              ref="champCouverture"
+              class="champ-fichier"
+              type="file"
+              accept="image/jpeg,image/jpg,image/png,image/webp"
+              aria-label="Choisir une image de couverture"
+              @change="choisirCouverture"
+            />
+            <ion-button
+              fill="outline"
+              :disabled="enregistrement"
+              @click="champCouverture?.click()"
+            >
+              Choisir une image
+            </ion-button>
+            <ion-button
+              v-if="couvertureBase64"
+              fill="clear"
+              color="medium"
+              :disabled="enregistrement"
+              @click="retirerCouverture"
+            >
+              Retirer l’image
+            </ion-button>
+            <img
+              v-if="couvertureBase64"
+              class="apercu-couverture"
+              :src="couvertureBase64"
+              alt="Aperçu de la couverture du livre"
+            />
+            <ion-text v-if="nomFichierCouverture" color="medium">
+              <p>{{ nomFichierCouverture }}</p>
+            </ion-text>
+          </div>
+
           <ion-select
             v-model="categorieId"
             label="Catégorie"
@@ -149,6 +188,9 @@ const auteur = ref('');
 const description = ref('');
 const categorieId = ref('');
 const nombreExemplaires = ref('1');
+const champCouverture = ref<HTMLInputElement | null>(null);
+const couvertureBase64 = ref('');
+const nomFichierCouverture = ref('');
 const chargement = ref(true);
 const enregistrement = ref(false);
 const message = ref('');
@@ -189,6 +231,51 @@ async function creerCategorie(): Promise<void> {
   }
 }
 
+async function choisirCouverture(event: Event): Promise<void> {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement)) return;
+
+  const fichier = input.files?.[0];
+  input.value = '';
+  if (!fichier) return;
+
+  const typesAcceptes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  if (!typesAcceptes.includes(fichier.type)) {
+    erreur.value = 'Choisis une image JPG/JPEG, PNG ou WebP.';
+    return;
+  }
+  if (fichier.size > 500 * 1024) {
+    erreur.value = 'La couverture ne doit pas dépasser 500 Ko.';
+    return;
+  }
+
+  erreur.value = '';
+  try {
+    const lecteur = new FileReader();
+    couvertureBase64.value = await new Promise<string>((resolve, reject) => {
+      lecteur.onerror = () => reject(new Error('Impossible de lire le fichier image.'));
+      lecteur.onload = () => {
+        if (typeof lecteur.result !== 'string') {
+          reject(new Error('Le fichier image n’a pas pu être converti.'));
+          return;
+        }
+        resolve(lecteur.result);
+      };
+      lecteur.readAsDataURL(fichier);
+    });
+    nomFichierCouverture.value = fichier.name;
+  } catch (cause) {
+    erreur.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible de lire le fichier image.';
+  }
+}
+
+function retirerCouverture(): void {
+  couvertureBase64.value = '';
+  nomFichierCouverture.value = '';
+}
+
 async function creerLivre(): Promise<void> {
   enregistrement.value = true;
   message.value = '';
@@ -200,12 +287,14 @@ async function creerLivre(): Promise<void> {
       auteur: auteur.value,
       description: description.value,
       categorieId: categorieId.value,
+      ...(couvertureBase64.value ? { couvertureBase64: couvertureBase64.value } : {}),
     }, Number(nombreExemplaires.value));
     titre.value = '';
     auteur.value = '';
     description.value = '';
     categorieId.value = '';
     nombreExemplaires.value = '1';
+    retirerCouverture();
     message.value = 'Livre et exemplaires ajoutés.';
   } catch (cause) {
     erreur.value = cause instanceof Error
@@ -218,3 +307,21 @@ async function creerLivre(): Promise<void> {
 
 onIonViewWillEnter(chargerCategoriesDisponibles);
 </script>
+
+<style scoped>
+.couverture {
+  margin: 1rem 0;
+}
+
+.champ-fichier {
+  display: none;
+}
+
+.apercu-couverture {
+  display: block;
+  max-width: 160px;
+  max-height: 220px;
+  margin-top: 0.75rem;
+  object-fit: contain;
+}
+</style>

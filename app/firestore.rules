@@ -53,13 +53,31 @@ service cloud.firestore {
         && (!('description' in donnees) || donnees.description is string);
     }
 
+    function couvertureLivreValide(donnees) {
+      return !('couvertureBase64' in donnees)
+        || (
+          donnees.couvertureBase64 is string
+          && donnees.couvertureBase64.size() <= 700000
+          && donnees.couvertureBase64.matches(
+            '^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$'
+          )
+        );
+    }
+
     function livreValide(donnees) {
       return donnees.keys().hasAll(['titre', 'auteur', 'description', 'categorieId'])
-        && donnees.keys().hasOnly(['titre', 'auteur', 'description', 'categorieId'])
+        && donnees.keys().hasOnly([
+          'titre',
+          'auteur',
+          'description',
+          'categorieId',
+          'couvertureBase64'
+        ])
         && texteValide(donnees.titre)
         && texteValide(donnees.auteur)
         && texteValide(donnees.description)
-        && texteValide(donnees.categorieId);
+        && texteValide(donnees.categorieId)
+        && couvertureLivreValide(donnees);
     }
 
     function exemplaireValide(donnees) {

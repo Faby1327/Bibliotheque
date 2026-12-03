@@ -20,6 +20,7 @@ export interface Livre {
   auteur: string;
   description: string;
   categorieId: string;
+  couvertureBase64?: string;
 }
 
 export interface Exemplaire {
