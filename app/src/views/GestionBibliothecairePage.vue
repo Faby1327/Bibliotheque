@@ -406,9 +406,6 @@ onIonViewWillEnter(() => {
 </script>
 
 <style scoped>
-.carte-livre .couverture {
-  width: 108px;
-}
 
 .actions--paire {
   flex-wrap: nowrap;
