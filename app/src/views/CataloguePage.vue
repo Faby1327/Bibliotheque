@@ -8,9 +8,7 @@
             <h1 class="marque-nom">Bibliothèque</h1>
             <p class="marque-slogan">Lire • Découvrir • Apprendre</p>
           </div>
-          <button type="button" class="cloche" aria-label="Notifications">
-            <ion-icon :icon="notificationsOutline" />
-          </button>
+          
         </div>
         <p class="accroche">Une bibliothèque<br /><span>à portée de main</span></p>
       </div>
@@ -27,9 +25,7 @@
         <div class="section-titre">
           <ion-icon :icon="book" />
           <h2>Catégories</h2>
-          <button type="button" class="voir-tout" @click="reinitialiser">
-            Voir tout <ion-icon :icon="chevronForward" />
-          </button>
+          
         </div>
         <div class="chips">
           <button
@@ -56,10 +52,8 @@
 
         <div class="section-titre">
           <ion-icon :icon="star" />
-          <h2>Livres disponibles</h2>
-          <button type="button" class="voir-tout" @click="reinitialiser">
-            Voir tout <ion-icon :icon="chevronForward" />
-          </button>
+          <h2>Livres </h2>
+          
         </div>
 
         <div v-if="chargement" class="etat">

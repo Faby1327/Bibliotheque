@@ -8,9 +8,7 @@
             <h1 class="marque-nom">Bibliothèque</h1>
             <p class="marque-slogan">Lire • Découvrir • Apprendre</p>
           </div>
-          <button type="button" class="cloche" aria-label="Notifications">
-            <ion-icon :icon="notificationsOutline" />
-          </button>
+          
         </div>
         <p class="accroche">Une bibliothèque<br /><span>à portée de main</span></p>
       </div>
@@ -30,7 +28,7 @@
           <div class="section-titre">
             <ion-icon :icon="star" />
             <h2>Livres</h2>
-            <span class="voir-tout">Voir tout <ion-icon :icon="chevronForward" /></span>
+            
           </div>
           <div v-if="livres.length > 0" class="grille">
             <article v-for="livre in livres" :key="livre.id" class="tuile">

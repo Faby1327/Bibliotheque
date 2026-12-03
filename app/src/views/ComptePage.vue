@@ -45,23 +45,10 @@
                 </button>
               </form>
             </div>
-            <button type="button" class="menu-ligne" @click="ouvrirEmprunts">
-              <ion-icon :icon="book" />
-              <span>Mes emprunts</span>
-            </button>
             
           </div>
 
-          <div class="menu">
-            <button type="button" class="menu-ligne" @click="bientot">
-              <ion-icon :icon="settings" />
-              <span>Paramètres</span>
-            </button>
-            <button type="button" class="menu-ligne" @click="bientot">
-              <ion-icon :icon="helpCircle" />
-              <span>Aide &amp; Support</span>
-            </button>
-          </div>
+          
 
           <p v-if="erreurProfil" class="note note--erreur">{{ erreurProfil }}</p>
           <p v-if="messageInfo" class="note note--info">{{ messageInfo }}</p>

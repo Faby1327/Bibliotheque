@@ -240,29 +240,33 @@ ion-header.bib-head::after {
 /* Onglets de statut                                                    */
 /* ------------------------------------------------------------------ */
 .onglets {
-  display: flex;
-  gap: 8px;
-  margin-top: 18px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 18px -6px 0;
 }
 
-.onglets::-webkit-scrollbar {
-  display: none;
+@media (max-width: 349px) {
+  .onglets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 18px 0 0;
+  }
 }
 
 .onglet {
   display: flex;
-  flex: none;
   align-items: center;
-  gap: 6px;
-  padding: 9px 14px;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 2px;
   border: 0;
   border-radius: 999px;
   background: rgba(233, 228, 253, 0.95);
   color: #2a2650;
-  font-size: 0.82rem;
+  font-size: 0.68rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .onglet--actif {
@@ -272,14 +276,15 @@ ion-header.bib-head::after {
 
 .compteur {
   display: grid;
+  flex: none;
   place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
   border-radius: 9px;
   background: #2b1f6e;
   color: #ffffff;
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   font-weight: 700;
 }
 
