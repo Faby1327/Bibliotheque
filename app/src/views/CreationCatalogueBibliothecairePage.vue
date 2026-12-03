@@ -1,111 +1,90 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/gestion-catalogue" />
-        </ion-buttons>
-        <ion-title>Créer dans le catalogue</ion-title>
-      </ion-toolbar>
+    <ion-header class="bib-head">
+      <div class="hero">
+        <div class="hero-barre">
+          <ion-buttons>
+            <ion-back-button default-href="/tabs/gestion-catalogue" text="" />
+          </ion-buttons>
+          <h1 class="hero-titre">Créer dans le catalogue</h1>
+        </div>
+      </div>
     </ion-header>
 
-    <ion-content class="ion-padding">
-      <ion-card>
-        <ion-card-header>
-          <ion-card-title>Ajouter une catégorie</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <ion-input
-            v-model="nomCategorie"
-            label="Nom de la catégorie"
-            label-placement="stacked"
-            :maxlength="60"
-            required
-          />
-          <ion-button
-            expand="block"
-            :disabled="enregistrement || !nomCategorie.trim()"
-            @click="creerCategorie"
-          >
-            Ajouter la catégorie
-          </ion-button>
-        </ion-card-content>
-      </ion-card>
-
-      <ion-card>
-        <ion-card-header>
-          <ion-card-title>Ajouter un livre</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <ion-input
-            v-model="titre"
-            label="Titre"
-            label-placement="stacked"
-            :maxlength="150"
-            required
-          />
-          <ion-input
-            v-model="auteur"
-            label="Auteur"
-            label-placement="stacked"
-            :maxlength="120"
-            required
-          />
-          <ion-textarea
-            v-model="description"
-            label="Description"
-            label-placement="stacked"
-            auto-grow
-            required
-          />
-
-          <ion-select
-            v-model="categorieId"
-            label="Catégorie"
-            label-placement="stacked"
-            interface="popover"
-          >
-            <ion-select-option
-              v-for="categorie in categories"
-              :key="categorie.id"
-              :value="categorie.id"
+    <ion-content class="bib-content">
+      <div class="page-corps">
+        <section class="carte-formulaire">
+          <h2><ion-icon :icon="folderOpenOutline" />Ajouter une catégorie</h2>
+          <div class="formulaire">
+            <label class="etiquette">
+              Nom de la catégorie
+              <input v-model="nomCategorie" class="saisie" type="text" :maxlength="60" required />
+            </label>
+            <button
+              type="button"
+              class="btn btn--primaire btn--bloc"
+              :disabled="enregistrement || !nomCategorie.trim()"
+              @click="creerCategorie"
             >
-              {{ categorie.data().nom }}
-            </ion-select-option>
-          </ion-select>
+              <ion-icon :icon="addCircleOutline" />
+              Ajouter la catégorie
+            </button>
+          </div>
+        </section>
 
-          <ion-input
-            v-model="nombreExemplaires"
-            label="Nombre d’exemplaires à créer (1–100)"
-            label-placement="stacked"
-            type="number"
-            :min="1"
-            :max="100"
-          />
+        <section class="carte-formulaire">
+          <h2><ion-icon :icon="bookOutline" />Ajouter un livre</h2>
+          <div class="formulaire">
+            <label class="etiquette">
+              Titre
+              <input v-model="titre" class="saisie" type="text" :maxlength="150" required />
+            </label>
+            <label class="etiquette">
+              Auteur
+              <input v-model="auteur" class="saisie" type="text" :maxlength="120" required />
+            </label>
+            <label class="etiquette">
+              Description
+              <textarea v-model="description" class="saisie" rows="3" required />
+            </label>
+            <label class="etiquette">
+              Catégorie
+              <select v-model="categorieId" class="saisie">
+                <option value="" disabled>Choisir une catégorie</option>
+                <option v-for="categorie in categories" :key="categorie.id" :value="categorie.id">
+                  {{ categorie.data().nom }}
+                </option>
+              </select>
+            </label>
+            <label class="etiquette">
+              Nombre d’exemplaires à créer (1–100)
+              <input v-model="nombreExemplaires" class="saisie" type="number" :min="1" :max="100" />
+            </label>
 
-          <ion-button
-            expand="block"
-            :disabled="enregistrement || categories.length === 0"
-            @click="creerLivre"
-          >
-            Ajouter le livre et ses exemplaires
-          </ion-button>
+            <button
+              type="button"
+              class="btn btn--primaire btn--bloc"
+              :disabled="enregistrement || categories.length === 0"
+              @click="creerLivre"
+            >
+              <ion-icon :icon="addCircleOutline" />
+              Ajouter le livre et ses exemplaires
+            </button>
 
-          <ion-text v-if="categories.length === 0 && !chargement" color="medium">
-            <p>Crée d’abord une catégorie pour pouvoir ajouter un livre.</p>
-          </ion-text>
-        </ion-card-content>
-      </ion-card>
+            <p v-if="categories.length === 0 && !chargement" class="note note--info">
+              Crée d’abord une catégorie pour pouvoir ajouter un livre.
+            </p>
+          </div>
+        </section>
 
-      <ion-text v-if="message" color="success"><p>{{ message }}</p></ion-text>
-      <ion-text v-if="erreur" color="danger"><p>{{ erreur }}</p></ion-text>
-      <ion-text v-if="erreurChargement" color="danger">
-        <p>{{ erreurChargement }}</p>
-      </ion-text>
+        <p v-if="message" class="note note--ok">{{ message }}</p>
+        <p v-if="erreur" class="note note--erreur">{{ erreur }}</p>
+        <p v-if="erreurChargement" class="note note--erreur">{{ erreurChargement }}</p>
 
-      <div v-if="chargement">
-        <ion-spinner name="crescent" />
-        <ion-text color="medium">Chargement des catégories…</ion-text>
+        <div v-if="chargement" class="etat">
+          <ion-spinner name="crescent" />
+          <span>Chargement des catégories…</span>
+        </div>
       </div>
     </ion-content>
   </ion-page>
@@ -116,24 +95,14 @@ import { ref } from 'vue';
 import {
   IonPage,
   IonHeader,
-  IonToolbar,
-  IonTitle,
   IonButtons,
   IonBackButton,
   IonContent,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardContent,
-  IonInput,
-  IonTextarea,
-  IonSelect,
-  IonSelectOption,
-  IonButton,
-  IonText,
+  IonIcon,
   IonSpinner,
   onIonViewWillEnter,
 } from '@ionic/vue';
+import { addCircleOutline, bookOutline, folderOpenOutline } from 'ionicons/icons';
 import { chargerCategories } from '@/services/catalogue';
 import {
   ajouterCategorie,

@@ -1,56 +1,90 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Mon compte</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <ion-content class="bib-content" :fullscreen="true">
+      <div class="page">
+        <div class="hero hero--onde">
+          <div class="profil">
+            <div class="profil-avatar">
+              <ion-icon :icon="person" />
+              <span class="profil-crayon"><ion-icon :icon="pencil" /></span>
+            </div>
+            <h1 class="profil-nom">{{ nomAffiche }}</h1>
+            <p v-if="role" class="profil-role">{{ role === 'bibliothecaire' ? 'Bibliothécaire' : 'Lecteur' }}</p>
+            <p class="profil-email"><ion-icon :icon="mail" />{{ utilisateurConnecte?.email }}</p>
+          </div>
+        </div>
 
-    <ion-content class="ion-padding">
-      <ion-card>
-        <ion-card-header>
-          <ion-card-title>Connecté</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <p>{{ utilisateurConnecte?.email }}</p>
-          <p v-if="role === 'bibliothecaire'">Rôle : bibliothécaire</p>
-          <p v-else-if="role === 'membre'">Rôle : membre</p>
-          <ion-text v-if="erreurProfil" color="danger"><p>{{ erreurProfil }}</p></ion-text>
-          <form v-if="role === 'membre'" class="profil-form" @submit.prevent="enregistrerNom">
-            <ion-input
-              v-model="nomUtilisateur"
-              label="Nom d’affichage"
-              label-placement="stacked"
-              autocomplete="name"
-              :maxlength="60"
-              required
-            />
-            <ion-text v-if="messageNom" color="success"><p>{{ messageNom }}</p></ion-text>
-            <ion-text v-if="erreurNom" color="danger"><p>{{ erreurNom }}</p></ion-text>
-            <ion-button
-              expand="block"
-              type="submit"
-              :disabled="chargementProfil || enregistrementNom || !nomUtilisateur.trim() || nomUtilisateur.trim() === nomInitial"
-            >
-              {{ enregistrementNom ? 'Enregistrement…' : 'Enregistrer le nom' }}
-            </ion-button>
-          </form>
-          <ion-text v-if="erreur" color="danger"><p>{{ erreur }}</p></ion-text>
-          <ion-button expand="block" fill="outline" :disabled="chargement" @click="quitter">
+        <div class="page-corps">
+          <div class="menu">
+            <button type="button" class="menu-ligne" @click="infosOuvertes = !infosOuvertes">
+              <ion-icon :icon="person" />
+              <span>Mes informations</span>
+            </button>
+            <div v-if="infosOuvertes" class="menu-panneau">
+              <p v-if="role !== 'membre'">{{ utilisateurConnecte?.email }}</p>
+              <form v-if="role === 'membre'" class="formulaire" @submit.prevent="enregistrerNom">
+                <label class="etiquette">
+                  Nom d’affichage
+                  <input
+                    v-model="nomUtilisateur"
+                    class="saisie"
+                    type="text"
+                    autocomplete="name"
+                    :maxlength="60"
+                    required
+                  />
+                </label>
+                <p v-if="messageNom" class="note note--ok">{{ messageNom }}</p>
+                <p v-if="erreurNom" class="note note--erreur">{{ erreurNom }}</p>
+                <button
+                  type="submit"
+                  class="btn btn--primaire btn--bloc"
+                  :disabled="chargementProfil || enregistrementNom || !nomUtilisateur.trim() || nomUtilisateur.trim() === nomInitial"
+                >
+                  {{ enregistrementNom ? 'Enregistrement…' : 'Enregistrer le nom' }}
+                </button>
+              </form>
+            </div>
+            <button type="button" class="menu-ligne" @click="ouvrirEmprunts">
+              <ion-icon :icon="book" />
+              <span>Mes emprunts</span>
+            </button>
+            
+          </div>
+
+          <div class="menu">
+            <button type="button" class="menu-ligne" @click="bientot">
+              <ion-icon :icon="settings" />
+              <span>Paramètres</span>
+            </button>
+            <button type="button" class="menu-ligne" @click="bientot">
+              <ion-icon :icon="helpCircle" />
+              <span>Aide &amp; Support</span>
+            </button>
+          </div>
+
+          <p v-if="erreurProfil" class="note note--erreur">{{ erreurProfil }}</p>
+          <p v-if="messageInfo" class="note note--info">{{ messageInfo }}</p>
+          <p v-if="erreur" class="note note--erreur">{{ erreur }}</p>
+
+          <button type="button" class="btn btn--danger btn--bloc" :disabled="chargement" @click="quitter">
+            <ion-icon :icon="logOutOutline" />
             {{ chargement ? 'Veuillez patienter…' : 'Se déconnecter' }}
-          </ion-button>
-        </ion-card-content>
-      </ion-card>
+          </button>
+        </div>
+
+        <div class="deco deco--livres" />
+      </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { IonPage, IonContent, IonIcon } from '@ionic/vue';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardHeader,
-  IonCardTitle, IonCardContent, IonButton, IonInput, IonText,
-} from '@ionic/vue';
+  person, pencil, mail, book, paperPlane, time, settings, helpCircle, logOutOutline,
+} from 'ionicons/icons';
 import { useRouter } from 'vue-router';
 import { deconnecter, utilisateurConnecte } from '@/services/auth';
 import { enregistrerNomUtilisateur, lireProfilUtilisateur } from '@/services/profil';
@@ -67,6 +101,13 @@ const nomInitial = ref('');
 const enregistrementNom = ref(false);
 const messageNom = ref('');
 const erreurNom = ref('');
+const infosOuvertes = ref(false);
+const messageInfo = ref('');
+
+/** Nom affiché dans le bandeau : nom d'affichage, sinon début de l'adresse e-mail. */
+const nomAffiche = computed(
+  () => nomInitial.value || utilisateurConnecte.value?.email?.split('@')[0] || 'Mon compte',
+);
 
 onMounted(async () => {
   const uid = utilisateurConnecte.value?.uid;
@@ -115,6 +156,17 @@ async function enregistrerNom(): Promise<void> {
   }
 }
 
+function ouvrirEmprunts(): void {
+  void router.push(role.value === 'bibliothecaire' ? '/tabs/gestion' : '/tabs/emprunts');
+}
+
+function bientot(): void {
+  messageInfo.value = 'Cette section sera bientôt disponible.';
+  window.setTimeout(() => {
+    messageInfo.value = '';
+  }, 3000);
+}
+
 async function quitter(): Promise<void> {
   chargement.value = true;
   erreur.value = null;
@@ -129,11 +181,3 @@ async function quitter(): Promise<void> {
   }
 }
 </script>
-
-<style scoped>
-.profil-form {
-  display: grid;
-  gap: 12px;
-  margin: 20px 0;
-}
-</style>
