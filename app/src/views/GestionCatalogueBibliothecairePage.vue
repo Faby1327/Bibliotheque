@@ -76,7 +76,7 @@
                 type="button"
                 class="tuile-detail"
                 :aria-label="`Voir le détail de ${livre.data().titre}`"
-                @click="ouvrirDetail(livre.id)"
+                @click="ouvrirDetail(livre.id, $event)"
               >
                 <div v-if="livre.data().couvertureBase64" class="couverture">
                   <img
@@ -184,7 +184,10 @@ function libelleCategorie(categorieId: string): string {
   return nomsCategories.value.get(categorieId) ?? 'Catégorie inconnue';
 }
 
-function ouvrirDetail(livreId: string): void {
+function ouvrirDetail(livreId: string, event: MouseEvent): void {
+  if (event.currentTarget instanceof HTMLButtonElement) {
+    event.currentTarget.blur();
+  }
   void router.push(`/tabs/livres/${livreId}`);
 }
 

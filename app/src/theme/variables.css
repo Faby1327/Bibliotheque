@@ -369,20 +369,29 @@ ion-header.bib-head::after {
 }
 
 .chips {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  display: flex;
+  align-items: stretch;
   gap: 10px;
   padding: 2px 2px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
 }
 
 .chip {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-width: 0;
-  min-height: 62px;
+  min-width: 76px;
+  max-width: 130px;
+  min-height: 60px;
   padding: 8px 6px;
   border: 0;
   border-radius: 16px;
@@ -456,7 +465,8 @@ ion-header.bib-head::after {
 
 .tuile .couverture {
   width: 100%;
-  height: 118px;
+  height: auto;
+  aspect-ratio: 2 / 3;
   font-size: 1.05rem;
 }
 
@@ -556,7 +566,8 @@ ion-header.bib-head::after {
 .carte-livre .couverture {
   flex: none;
   width: 84px;
-  height: 118px;
+  height: auto;
+  aspect-ratio: 2 / 3;
   font-size: 0.8rem;
 }
 
