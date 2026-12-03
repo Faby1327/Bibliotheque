@@ -1,8 +1,10 @@
 import { ref } from 'vue';
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -54,6 +56,16 @@ export async function connecter(email: string, motDePasse: string): Promise<User
   const resultat = await signInWithEmailAndPassword(firebaseAuth, email, motDePasse);
   utilisateurConnecte.value = resultat.user;
   await initialiserProfilMembre(resultat.user.uid);
+  return resultat.user;
+}
+
+export async function connecterAvecGoogle(): Promise<User> {
+  const fournisseurGoogle = new GoogleAuthProvider();
+  const resultat = await signInWithPopup(firebaseAuth, fournisseurGoogle);
+  utilisateurConnecte.value = resultat.user;
+
+  const nomAffichage = resultat.user.displayName?.trim() || undefined;
+  await initialiserProfilMembre(resultat.user.uid, nomAffichage);
   return resultat.user;
 }
 

@@ -49,14 +49,14 @@
             Toutes
           </button>
           <button
-            v-for="(categorie, index) in categories"
+            v-for="categorie in categories"
             :key="categorie.id"
             type="button"
             class="chip"
             :class="{ 'chip--actif': categorieActive === categorie.id }"
             @click="categorieActive = categorie.id"
           >
-            <ion-icon :icon="iconesCategories[index % iconesCategories.length]" />
+            <ion-icon :icon="folderOpen" />
             {{ categorie.data().nom }}
           </button>
         </div>
@@ -89,7 +89,7 @@
               type="button"
               class="tuile-detail"
               :aria-label="`Voir le détail de ${livre.data().titre}`"
-              @click="ouvrirDetail(livre.id)"
+              @click="ouvrirDetail(livre.id, $event)"
             >
               <div v-if="livre.data().couvertureBase64" class="couverture">
                 <img
@@ -145,7 +145,6 @@ import {
   book,
   bookOutline,
   closeOutline,
-  createOutline,
   folderOpen,
   funnel,
   gridOutline,
@@ -184,7 +183,6 @@ const messageDemande = ref('');
 const erreurDemande = ref('');
 const recherche = ref('');
 const categorieActive = ref<string | null>(null);
-const iconesCategories = [bookOutline, createOutline, folderOpen];
 
 const nomsCategories = computed(
   () => new Map(categories.value.map((categorie) => [categorie.id, categorie.data().nom])),
@@ -218,7 +216,10 @@ function nombreExemplaires(livreId: string): number {
   return nombresExemplairesDisponibles.value.get(livreId) ?? 0;
 }
 
-function ouvrirDetail(livreId: string): void {
+function ouvrirDetail(livreId: string, event: MouseEvent): void {
+  if (event.currentTarget instanceof HTMLButtonElement) {
+    event.currentTarget.blur();
+  }
   void router.push(`/tabs/livres/${livreId}`);
 }
 

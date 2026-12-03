@@ -370,10 +370,12 @@ ion-header.bib-head::after {
 
 .chips {
   display: flex;
+  align-items: stretch;
   gap: 10px;
   padding: 2px 2px 10px;
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
 .chips::-webkit-scrollbar {
@@ -382,14 +384,15 @@ ion-header.bib-head::after {
 
 .chip {
   display: flex;
-  flex: none;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 5px;
   min-width: 76px;
-  height: 60px;
-  padding: 0 10px;
+  max-width: 130px;
+  min-height: 60px;
+  padding: 8px 6px;
   border: 0;
   border-radius: 16px;
   background: #ffffff;
@@ -397,6 +400,9 @@ ion-header.bib-head::after {
   color: #2a2650;
   font-size: 0.72rem;
   font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .chip ion-icon {
@@ -1026,4 +1032,23 @@ textarea.saisie {
   max-width: 440px;
   min-height: 54px;
   font-size: 1.05rem;
+}
+
+/* Espacement des boutons : fonctionne avec ou sans séparateur « ou » */
+.auth-form + .btn,
+.auth-form + .btn--contour {
+  margin-top: 18px;
+}
+
+.auth .btn + .btn {
+  margin-top: 14px;
+}
+
+/* Texte placé sous le bouton « S'inscrire » (ex. rappel du compte bibliothécaire) */
+.auth .btn--contour + *:not(.deco) {
+  max-width: 440px;
+  margin: 18px 0 0;
+  color: var(--texte-doux);
+  font-size: 0.85rem;
+  line-height: 1.45;
 }
