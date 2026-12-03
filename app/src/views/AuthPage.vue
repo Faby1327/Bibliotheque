@@ -84,6 +84,11 @@
           {{ mode === 'connexion' ? 'S’inscrire' : 'Se connecter' }}
         </button>
 
+        <p v-if="mode === 'connexion'" class="note note--info">
+          Compte bibliothécaire :
+          <strong>admin@gmail.com/12345678</strong>.
+        </p>
+
         <div class="deco deco--livres" />
       </div>
     </ion-content>
