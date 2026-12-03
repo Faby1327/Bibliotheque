@@ -18,6 +18,10 @@ const routes = [
         meta: { requiresMembre: true },
       },
       {
+        path: 'livres/:id',
+        component: () => import('@/views/DetailLivrePage.vue'),
+      },
+      {
         path: 'emprunts',
         component: () => import('@/views/MesEmpruntsPage.vue'),
         meta: { requiresMembre: true },

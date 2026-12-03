@@ -1,4 +1,6 @@
 import {
+  doc,
+  getDoc,
   getDocs,
   query,
   where,
@@ -15,6 +17,16 @@ export async function chargerCategories(): Promise<QueryDocumentSnapshot<Categor
 export async function chargerLivres(): Promise<QueryDocumentSnapshot<Livre>[]> {
   const resultat = await getDocs(collectionsFirestore.livres);
   return resultat.docs;
+}
+
+export async function chargerLivreParId(id: string): Promise<Livre | null> {
+  const resultat = await getDoc(doc(collectionsFirestore.livres, id));
+  return resultat.exists() ? resultat.data() : null;
+}
+
+export async function chargerCategorieParId(id: string): Promise<Categorie | null> {
+  const resultat = await getDoc(doc(collectionsFirestore.categories, id));
+  return resultat.exists() ? resultat.data() : null;
 }
 
 export async function chargerExemplaires(): Promise<QueryDocumentSnapshot<Exemplaire>[]> {

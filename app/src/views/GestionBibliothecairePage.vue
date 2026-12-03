@@ -47,12 +47,47 @@
             <p>{{ messageVide(statutChoisi) }}</p>
           </ion-text>
 
-          <ion-list v-else>
-            <ion-item v-for="emprunt in emprunts" :key="emprunt.id">
-              <ion-label>
-                <h2>{{ titreLivre(emprunt.data().livreId) }}</h2>
-                <p>Membre : {{ nomUtilisateur(emprunt.data().utilisateurId) }}</p>
-                <p>Exemplaire : {{ codeLisibleExemplaire(emprunt.data().exemplaireId) }}</p>
+          <div v-else>
+            <ion-card v-for="emprunt in emprunts" :key="emprunt.id" class="carte-emprunt">
+              <ion-card-header class="entete-emprunt">
+                <ion-thumbnail
+                  v-if="couvertureLivre(emprunt.data().livreId)"
+                  class="couverture-livre"
+                >
+                  <img
+                    :src="couvertureLivre(emprunt.data().livreId)"
+                    :alt="`Couverture de ${titreLivre(emprunt.data().livreId)}`"
+                  />
+                </ion-thumbnail>
+                <div class="informations-livre">
+                  <ion-card-title>{{ titreLivre(emprunt.data().livreId) }}</ion-card-title>
+                  <ion-card-subtitle>{{ auteurLivre(emprunt.data().livreId) }}</ion-card-subtitle>
+                  <ion-chip :color="couleurStatut(emprunt.data().statut)">
+                    <ion-label>{{ libelleStatutCarte(emprunt.data().statut) }}</ion-label>
+                  </ion-chip>
+                </div>
+              </ion-card-header>
+              <ion-card-content>
+                <p><strong>Membre :</strong> {{ nomUtilisateur(emprunt.data().utilisateurId) }}</p>
+                <p>
+                  <strong>Exemplaire :</strong>
+                  {{ codeLisibleExemplaire(emprunt.data().exemplaireId) }}
+                </p>
+                <p><strong>Demande reçue :</strong> {{ formaterDate(emprunt.data().creeLe) }}</p>
+                <p v-if="emprunt.data().traiteLe">
+                  <strong>
+                    {{ emprunt.data().statut === 'refuse' ? 'Refusée le :' : 'Acceptée le :' }}
+                  </strong>
+                  {{ formaterDate(emprunt.data().traiteLe) }}
+                </p>
+                <p v-if="emprunt.data().dateEcheance">
+                  <strong>Date d’échéance :</strong>
+                  {{ formaterDate(emprunt.data().dateEcheance) }}
+                </p>
+                <p v-if="emprunt.data().dateRetour">
+                  <strong>Retourné le :</strong> {{ formaterDate(emprunt.data().dateRetour) }}
+                </p>
+
                 <div v-if="statutChoisi === 'en_attente'" class="actions-demande">
                   <ion-button
                     size="small"
@@ -73,6 +108,7 @@
                 </div>
                 <ion-button
                   v-else-if="statutChoisi === 'en_cours'"
+                  expand="block"
                   size="small"
                   :disabled="retourEnCoursId !== null || demandeEnCoursId !== null"
                   @click="enregistrerRetour(emprunt.id)"
@@ -81,9 +117,9 @@
                     ? 'Enregistrement…'
                     : 'Enregistrer le retour' }}
                 </ion-button>
-              </ion-label>
-            </ion-item>
-          </ion-list>
+              </ion-card-content>
+            </ion-card>
+          </div>
         </ion-card-content>
       </ion-card>
 
@@ -116,14 +152,15 @@ import {
   IonCard,
   IonCardHeader,
   IonCardTitle,
+  IonCardSubtitle,
   IonCardContent,
   IonButton,
   IonText,
   IonSegment,
   IonSegmentButton,
-  IonList,
-  IonItem,
   IonLabel,
+  IonChip,
+  IonThumbnail,
   IonSpinner,
   onIonViewWillEnter,
 } from '@ionic/vue';
@@ -146,6 +183,7 @@ import type {
   Utilisateur,
 } from '@/models/firestore';
 import type { QueryDocumentSnapshot } from 'firebase/firestore';
+import type { Timestamp } from 'firebase/firestore';
 
 const livres = ref<QueryDocumentSnapshot<Livre>[]>([]);
 const emprunts = ref<QueryDocumentSnapshot<Emprunt>[]>([]);
@@ -179,6 +217,15 @@ function titreLivre(livreId: string): string {
   return titresLivres.value.get(livreId) ?? 'Livre indisponible dans le catalogue';
 }
 
+function auteurLivre(livreId: string): string {
+  return livres.value.find((livre) => livre.id === livreId)?.data().auteur
+    ?? 'Auteur non renseigné';
+}
+
+function couvertureLivre(livreId: string): string | undefined {
+  return livres.value.find((livre) => livre.id === livreId)?.data().couvertureBase64;
+}
+
 function nomUtilisateur(uid: string): string {
   return nomsUtilisateurs.value.get(uid) || 'Nom non renseigné';
 }
@@ -198,6 +245,45 @@ function libelleStatut(statut: StatutEmprunt): string {
     case 'retourne':
       return 'Emprunts retournés';
   }
+}
+
+function libelleStatutCarte(statut: StatutEmprunt): string {
+  switch (statut) {
+    case 'en_attente':
+      return 'En attente';
+    case 'en_cours':
+      return 'En cours';
+    case 'refuse':
+      return 'Refusé';
+    case 'retourne':
+      return 'Retourné';
+  }
+}
+
+function couleurStatut(statut: StatutEmprunt):
+'warning' | 'primary' | 'danger' | 'success' {
+  switch (statut) {
+    case 'en_attente':
+      return 'warning';
+    case 'en_cours':
+      return 'primary';
+    case 'refuse':
+      return 'danger';
+    case 'retourne':
+      return 'success';
+  }
+}
+
+function formaterDate(date?: Timestamp): string {
+  if (!date) return '—';
+
+  return date.toDate().toLocaleString('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 function messageVide(statut: StatutEmprunt): string {
@@ -324,6 +410,45 @@ onIonViewWillEnter(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 0.5rem;
+  margin-top: 1rem;
+}
+
+.carte-emprunt {
+  margin-inline: 0;
+}
+
+.entete-emprunt {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.couverture-livre {
+  width: 76px;
+  height: 108px;
+  flex: 0 0 auto;
+  --size: 108px;
+}
+
+.couverture-livre img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.informations-livre {
+  min-width: 0;
+}
+
+.informations-livre ion-chip {
+  margin-inline-start: 0;
+}
+
+.informations-livre ion-card-title {
+  font-size: 1.05rem;
+}
+
+ion-card-content p {
+  margin-block: 0.5rem;
 }
 </style>

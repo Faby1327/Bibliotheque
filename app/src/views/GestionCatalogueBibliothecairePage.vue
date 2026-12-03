@@ -23,8 +23,13 @@
       <template v-else>
         <ion-list v-if="livres.length > 0">
           <ion-list-header>Livres</ion-list-header>
-          <ion-item v-for="livre in livres" :key="livre.id">
-            <ion-thumbnail v-if="livre.data().couvertureBase64" slot="start">
+          <ion-item
+            v-for="livre in livres"
+            :key="livre.id"
+            :router-link="`/tabs/livres/${livre.id}`"
+            :detail="true"
+          >
+            <ion-thumbnail v-if="livre.data().couvertureBase64" slot="start" class="couverture-livre">
               <img
                 :src="livre.data().couvertureBase64"
                 :alt="`Couverture de ${livre.data().titre}`"
@@ -108,3 +113,17 @@ async function chargerCatalogue(): Promise<void> {
 
 onIonViewWillEnter(chargerCatalogue);
 </script>
+
+<style scoped>
+.couverture-livre {
+  width: 92px;
+  height: 128px;
+  --size: 128px;
+}
+
+.couverture-livre img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+</style>

@@ -22,8 +22,13 @@
       </ion-text>
 
       <ion-list v-else>
-        <ion-item v-for="livre in livres" :key="livre.id">
-          <ion-thumbnail v-if="livre.data().couvertureBase64" slot="start">
+        <ion-item
+          v-for="livre in livres"
+          :key="livre.id"
+          :router-link="`/tabs/livres/${livre.id}`"
+          :detail="true"
+        >
+          <ion-thumbnail v-if="livre.data().couvertureBase64" slot="start" class="couverture-livre">
             <img
               :src="livre.data().couvertureBase64"
               :alt="`Couverture de ${livre.data().titre}`"
@@ -32,7 +37,6 @@
           <ion-label>
             <h2>{{ livre.data().titre }}</h2>
             <p>{{ livre.data().auteur }} · {{ nomCategorie(livre.data().categorieId) }}</p>
-            <p>{{ livre.data().description }}</p>
             <p>
               {{ nombreExemplaires(livre.id) > 0
                 ? `${nombreExemplaires(livre.id)} exemplaire(s) disponible(s)`
@@ -42,7 +46,7 @@
               v-if="role === 'membre' && nombreExemplaires(livre.id) > 0"
               size="small"
               :disabled="demandesEnCours.has(livre.id) || demandesEnvoyees.has(livre.id)"
-              @click="demander(livre)"
+              @click.stop="demander(livre)"
             >
               {{ demandesEnvoyees.has(livre.id)
                 ? 'Demande envoyée'
@@ -184,5 +188,17 @@ onIonViewWillEnter(charger);
   gap: 1rem;
   padding: 2rem 1rem;
   text-align: center;
+}
+
+.couverture-livre {
+  width: 92px;
+  height: 128px;
+  --size: 128px;
+}
+
+.couverture-livre img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 </style>
