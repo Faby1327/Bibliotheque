@@ -49,14 +49,14 @@
             Toutes
           </button>
           <button
-            v-for="(categorie, index) in categories"
+            v-for="categorie in categories"
             :key="categorie.id"
             type="button"
             class="chip"
             :class="{ 'chip--actif': categorieActive === categorie.id }"
             @click="categorieActive = categorie.id"
           >
-            <ion-icon :icon="iconesCategories[index % iconesCategories.length]" />
+            <ion-icon :icon="folderOpen" />
             {{ categorie.data().nom }}
           </button>
         </div>
@@ -145,7 +145,6 @@ import {
   book,
   bookOutline,
   closeOutline,
-  createOutline,
   folderOpen,
   funnel,
   gridOutline,
@@ -184,7 +183,6 @@ const messageDemande = ref('');
 const erreurDemande = ref('');
 const recherche = ref('');
 const categorieActive = ref<string | null>(null);
-const iconesCategories = [bookOutline, createOutline, folderOpen];
 
 const nomsCategories = computed(
   () => new Map(categories.value.map((categorie) => [categorie.id, categorie.data().nom])),
