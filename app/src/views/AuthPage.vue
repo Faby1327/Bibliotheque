@@ -29,37 +29,45 @@
               v-if="mode === 'inscription'"
               v-model="nomUtilisateur"
               type="text"
-              label="Nom d’affichage"
+              fill="outline"
               label-placement="stacked"
               autocomplete="name"
               :maxlength="60"
               required
-            />
+            >
+              <span slot="label" class="form-field-label">Nom d’affichage</span>
+            </ion-input>
             <ion-input
               v-model="email"
               type="email"
-              label="Adresse e-mail"
+              fill="outline"
               label-placement="stacked"
               autocomplete="email"
               required
-            />
+            >
+              <span slot="label" class="form-field-label">Adresse e-mail</span>
+            </ion-input>
             <ion-input
               v-model="motDePasse"
               type="password"
-              label="Mot de passe"
+              fill="outline"
               label-placement="stacked"
               :autocomplete="mode === 'inscription' ? 'new-password' : 'current-password'"
               required
-            />
+            >
+              <span slot="label" class="form-field-label">Mot de passe</span>
+            </ion-input>
             <ion-input
               v-if="mode === 'inscription'"
               v-model="confirmation"
               type="password"
-              label="Confirmer le mot de passe"
+              fill="outline"
               label-placement="stacked"
               autocomplete="new-password"
               required
-            />
+            >
+              <span slot="label" class="form-field-label">Confirmer le mot de passe</span>
+            </ion-input>
 
             <ion-text v-if="erreur" color="danger">
               <p>{{ erreur }}</p>

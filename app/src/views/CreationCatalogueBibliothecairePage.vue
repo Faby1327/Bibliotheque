@@ -17,11 +17,13 @@
         <ion-card-content>
           <ion-input
             v-model="nomCategorie"
-            label="Nom de la catégorie"
+            fill="outline"
             label-placement="stacked"
             :maxlength="60"
             required
-          />
+          >
+            <span slot="label" class="form-field-label">Nom de la catégorie</span>
+          </ion-input>
           <ion-button
             expand="block"
             :disabled="enregistrement || !nomCategorie.trim()"
@@ -39,25 +41,31 @@
         <ion-card-content>
           <ion-input
             v-model="titre"
-            label="Titre"
+            fill="outline"
             label-placement="stacked"
             :maxlength="150"
             required
-          />
+          >
+            <span slot="label" class="form-field-label">Titre</span>
+          </ion-input>
           <ion-input
             v-model="auteur"
-            label="Auteur"
+            fill="outline"
             label-placement="stacked"
             :maxlength="120"
             required
-          />
+          >
+            <span slot="label" class="form-field-label">Auteur</span>
+          </ion-input>
           <ion-textarea
             v-model="description"
-            label="Description"
+            fill="outline"
             label-placement="stacked"
             auto-grow
             required
-          />
+          >
+            <span slot="label" class="form-field-label">Description</span>
+          </ion-textarea>
 
           <div class="couverture">
             <ion-text color="medium">
@@ -100,10 +108,11 @@
 
           <ion-select
             v-model="categorieId"
-            label="Catégorie"
+            fill="outline"
             label-placement="stacked"
             interface="popover"
           >
+            <span slot="label" class="form-field-label">Catégorie</span>
             <ion-select-option
               v-for="categorie in categories"
               :key="categorie.id"
@@ -115,12 +124,14 @@
 
           <ion-input
             v-model="nombreExemplaires"
-            label="Nombre d’exemplaires à créer (1–100)"
+            fill="outline"
             label-placement="stacked"
             type="number"
             :min="1"
             :max="100"
-          />
+          >
+            <span slot="label" class="form-field-label">Nombre d’exemplaires à créer (1–100)</span>
+          </ion-input>
 
           <ion-button
             expand="block"

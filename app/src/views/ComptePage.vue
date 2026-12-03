@@ -19,12 +19,14 @@
           <form v-if="role === 'membre'" class="profil-form" @submit.prevent="enregistrerNom">
             <ion-input
               v-model="nomUtilisateur"
-              label="Nom d’affichage"
+              fill="outline"
               label-placement="stacked"
               autocomplete="name"
               :maxlength="60"
               required
-            />
+            >
+              <span slot="label" class="form-field-label">Nom d’affichage</span>
+            </ion-input>
             <ion-text v-if="messageNom" color="success"><p>{{ messageNom }}</p></ion-text>
             <ion-text v-if="erreurNom" color="danger"><p>{{ erreurNom }}</p></ion-text>
             <ion-button

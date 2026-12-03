@@ -1,32 +1,271 @@
-/*
- * Couleurs de l'application (charte ITUniversity).
- * Ionic utilise ces variables dans tous ses composants :
- * <ion-button color="primary">, <ion-badge color="secondary">...
- */
 :root {
-  --ion-color-primary: #222e76;
-  --ion-color-primary-rgb: 34, 46, 118;
+  --ion-color-primary: #4a3aa8;
+  --ion-color-primary-rgb: 74, 58, 168;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #1e2868;
-  --ion-color-primary-tint: #384384;
+  --ion-color-primary-shade: #433497;
+  --ion-color-primary-tint: #5c4eb1;
 
-  --ion-color-secondary: #76b729;
-  --ion-color-secondary-rgb: 118, 183, 41;
-  --ion-color-secondary-contrast: #000000;
-  --ion-color-secondary-contrast-rgb: 0, 0, 0;
-  --ion-color-secondary-shade: #68a124;
-  --ion-color-secondary-tint: #84be3e;
+  --ion-color-secondary: #8e7cf0;
+  --ion-color-secondary-rgb: 142, 124, 240;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #7d6dd3;
+  --ion-color-secondary-tint: #9a8af2;
+
+  --app-bg: #f6f3ff;
+  --app-bg-soft: #efeaff;
+  --app-card: #ffffff;
+  --app-text: #1e1a3d;
+  --app-text-muted: #6a6690;
+  --app-border: #e5e0f5;
+  --app-border-strong: #b8add9;
+  --app-shadow: 0 6px 18px rgba(74, 58, 168, 0.12);
+
+  --ion-background-color: var(--app-bg);
+  --ion-background-color-rgb: 246, 243, 255;
+  --ion-text-color: var(--app-text);
+  --ion-text-color-rgb: 30, 26, 61;
+  --ion-item-background: var(--app-card);
+  --ion-toolbar-background: transparent;
+  --ion-tab-bar-background: var(--app-card);
 }
 
-/* En mode sombre, le bleu marine est trop foncé : on l'éclaircit */
 @media (prefers-color-scheme: dark) {
   :root {
-    --ion-color-primary: #8f9bea;
-    --ion-color-primary-rgb: 143, 155, 234;
-    --ion-color-primary-contrast: #000000;
-    --ion-color-primary-contrast-rgb: 0, 0, 0;
-    --ion-color-primary-shade: #7e88ce;
-    --ion-color-primary-tint: #9aa5ec;
+    --ion-color-primary: #a397ff;
+    --ion-color-primary-rgb: 163, 151, 255;
+    --ion-color-primary-contrast: #17142a;
+    --ion-color-primary-contrast-rgb: 23, 20, 42;
+    --ion-color-primary-shade: #8f85e0;
+    --ion-color-primary-tint: #b0a7ff;
+
+    --ion-color-secondary: #b3a7ff;
+    --ion-color-secondary-rgb: 179, 167, 255;
+    --ion-color-secondary-contrast: #17142a;
+    --ion-color-secondary-contrast-rgb: 23, 20, 42;
+    --ion-color-secondary-shade: #9e93e0;
+    --ion-color-secondary-tint: #beb4ff;
+
+    --app-bg: #17142a;
+    --app-bg-soft: #211d38;
+    --app-card: #211d38;
+    --app-text: #f4f1ff;
+    --app-text-muted: #b8b2d1;
+    --app-border: #3a3456;
+    --app-border-strong: #6e648f;
+    --app-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+
+    --ion-background-color: var(--app-bg);
+    --ion-background-color-rgb: 23, 20, 42;
+    --ion-text-color: var(--app-text);
+    --ion-text-color-rgb: 244, 241, 255;
+    --ion-item-background: var(--app-card);
+    --ion-tab-bar-background: var(--app-card);
   }
+
+  ion-toolbar[color='primary'] {
+    --background: linear-gradient(135deg, #3a2b8f, #4a3aa8);
+  }
+
+  ion-segment-button {
+    --color-checked: #17142a;
+  }
+}
+
+html,
+body,
+ion-app,
+ion-page {
+  background: var(--app-bg);
+  color: var(--app-text);
+}
+
+ion-content {
+  --background: linear-gradient(180deg, var(--app-bg) 0%, var(--app-bg-soft) 100%);
+  --color: var(--app-text);
+}
+
+ion-header {
+  box-shadow: none;
+}
+
+ion-header::after {
+  display: none;
+}
+
+ion-toolbar {
+  --background: transparent;
+  --color: var(--app-text);
+}
+
+ion-toolbar[color='primary'] {
+  --background: linear-gradient(135deg, var(--ion-color-primary), #5a47c9);
+  --color: #ffffff;
+}
+
+ion-toolbar[color='primary'] ion-back-button,
+ion-toolbar[color='primary'] ion-button,
+ion-toolbar[color='primary'] ion-title {
+  --color: #ffffff;
+  color: #ffffff;
+}
+
+ion-card {
+  --background: var(--app-card);
+  margin-block: 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 20px;
+  box-shadow: var(--app-shadow);
+}
+
+ion-card-title {
+  color: var(--app-text);
+  font-weight: 800;
+}
+
+ion-card-subtitle {
+  color: var(--app-text-muted);
+}
+
+ion-card-content {
+  color: var(--app-text);
+}
+
+ion-list {
+  background: transparent;
+  padding-block: 4px;
+}
+
+ion-item {
+  --background: var(--app-card);
+  --border-color: var(--app-border);
+  --color: var(--app-text);
+  --min-height: 68px;
+}
+
+ion-item h2 {
+  color: var(--app-text);
+  font-weight: 700;
+}
+
+ion-item p {
+  color: var(--app-text-muted);
+}
+
+ion-thumbnail {
+  --border-radius: 10px;
+  overflow: hidden;
+}
+
+ion-button {
+  --border-radius: 999px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+ion-button[fill='outline'] {
+  --border-width: 1.5px;
+}
+
+ion-segment {
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--app-bg-soft);
+}
+
+ion-segment-button {
+  --background-checked: var(--ion-color-primary);
+  --border-radius: 999px;
+  --color: var(--app-text-muted);
+  --color-checked: #ffffff;
+  --indicator-color: transparent;
+  min-height: 40px;
+  font-weight: 700;
+}
+
+ion-input,
+ion-textarea,
+ion-select {
+  --background: var(--app-card);
+  --border-color: var(--app-border-strong);
+  --border-radius: 14px;
+  --border-width: 1.5px;
+  --highlight-color-focused: var(--ion-color-primary);
+  --color: var(--app-text);
+}
+
+.form-field-label {
+  color: var(--app-text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+ion-input,
+ion-select {
+  min-height: 56px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+}
+
+ion-textarea {
+  min-height: 88px;
+  --padding-start: 14px;
+  --padding-end: 14px;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+}
+
+ion-card-content > ion-input,
+ion-card-content > ion-textarea,
+ion-card-content > ion-select {
+  display: block;
+  margin-block: 10px 14px;
+}
+
+.auth-form,
+.profil-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.auth-form ion-input,
+.profil-form ion-input {
+  margin: 0;
+}
+
+ion-card-content > ion-button {
+  margin-top: 8px;
+}
+
+ion-badge,
+ion-chip {
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+ion-tab-bar {
+  --background: var(--app-card);
+  --border: 0;
+  height: 70px;
+  padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 4px);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -6px 20px rgba(74, 58, 168, 0.12);
+}
+
+ion-tab-button {
+  --color: var(--app-text-muted);
+  --color-selected: var(--ion-color-primary);
+  font-weight: 600;
+}
+
+ion-tab-button ion-icon {
+  font-size: 24px;
+}
+
+ion-spinner {
+  color: var(--ion-color-primary);
 }
