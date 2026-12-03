@@ -77,6 +77,10 @@
               {{ chargement ? 'Veuillez patienter…' : mode === 'connexion' ? 'Se connecter' : 'Créer mon compte' }}
             </ion-button>
           </form>
+                  <p v-if="mode === 'connexion'" class="note note--info">
+          Compte bibliothécaire :
+          <strong>admin@gmail.com/12345678</strong>.
+        </p>
         </ion-card-content>
       </ion-card>
     </ion-content>
