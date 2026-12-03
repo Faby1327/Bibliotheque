@@ -1,85 +1,160 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Catalogue</ion-title>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="ion-padding">
-      <div v-if="chargement" class="etat">
-        <ion-spinner name="crescent" />
-        <ion-text color="medium">Chargement du catalogue…</ion-text>
+    <ion-content class="bib-content" :fullscreen="true">
+      <div class="hero hero--accueil">
+        <div class="marque">
+          <ion-icon class="marque-logo" :icon="book" />
+          <div class="marque-texte">
+            <h1 class="marque-nom">Bibliothèque</h1>
+            <p class="marque-slogan">Lire • Découvrir • Apprendre</p>
+          </div>
+        </div>
+        <p class="accroche">Une bibliothèque<br /><span>à portée de main</span></p>
       </div>
 
-      <div v-else-if="erreur" class="etat">
-        <ion-text color="danger">{{ erreur }}</ion-text>
-        <ion-button @click="charger">Réessayer</ion-button>
-      </div>
-
-      <ion-text v-else-if="livres.length === 0" color="medium">
-        <p>Aucun livre n’est encore disponible dans le catalogue.</p>
-      </ion-text>
-
-      <ion-list v-else>
-        <ion-item
-          v-for="livre in livres"
-          :key="livre.id"
-          :router-link="`/tabs/livres/${livre.id}`"
-          :detail="true"
-        >
-          <ion-thumbnail v-if="livre.data().couvertureBase64" slot="start" class="couverture-livre">
-            <img
-              :src="livre.data().couvertureBase64"
-              :alt="`Couverture de ${livre.data().titre}`"
+      <div class="feuille">
+        <div class="recherche">
+          <label class="recherche-champ">
+            <ion-icon :icon="searchOutline" />
+            <input
+              v-model="recherche"
+              type="search"
+              placeholder="Rechercher un livre…"
+              aria-label="Rechercher un livre"
             />
-          </ion-thumbnail>
-          <ion-label>
-            <h2>{{ livre.data().titre }}</h2>
-            <p>{{ livre.data().auteur }} · {{ nomCategorie(livre.data().categorieId) }}</p>
-            <p>
-              {{ nombreExemplaires(livre.id) > 0
-                ? `${nombreExemplaires(livre.id)} exemplaire(s) disponible(s)`
-                : 'Aucun exemplaire disponible' }}
-            </p>
-            <ion-button
-              v-if="role === 'membre' && nombreExemplaires(livre.id) > 0"
-              size="small"
-              :disabled="demandesEnCours.has(livre.id) || demandesEnvoyees.has(livre.id)"
-              @click.stop="demander(livre)"
+          </label>
+          <button
+            type="button"
+            class="recherche-filtre"
+            aria-label="Effacer les filtres"
+            :disabled="!recherche && categorieActive === null"
+            @click="reinitialiser"
+          >
+            <ion-icon :icon="recherche || categorieActive ? closeOutline : funnel" />
+          </button>
+        </div>
+
+        <div class="section-titre">
+          <ion-icon :icon="book" />
+          <h2>Catégories</h2>
+        </div>
+        <div class="chips">
+          <button
+            type="button"
+            class="chip"
+            :class="{ 'chip--actif': categorieActive === null }"
+            @click="categorieActive = null"
+          >
+            <ion-icon :icon="gridOutline" />
+            Toutes
+          </button>
+          <button
+            v-for="(categorie, index) in categories"
+            :key="categorie.id"
+            type="button"
+            class="chip"
+            :class="{ 'chip--actif': categorieActive === categorie.id }"
+            @click="categorieActive = categorie.id"
+          >
+            <ion-icon :icon="iconesCategories[index % iconesCategories.length]" />
+            {{ categorie.data().nom }}
+          </button>
+        </div>
+
+        <div class="section-titre">
+          <ion-icon :icon="star" />
+          <h2>Livres</h2>
+        </div>
+
+        <div v-if="chargement" class="etat">
+          <ion-spinner name="crescent" />
+          <span>Chargement du catalogue…</span>
+        </div>
+        <div v-else-if="erreur" class="etat">
+          <span class="note--erreur">{{ erreur }}</span>
+          <button type="button" class="btn btn--primaire btn--petit" @click="charger">
+            Réessayer
+          </button>
+        </div>
+        <p v-else-if="livres.length === 0" class="note note--info">
+          Aucun livre n’est encore disponible dans le catalogue.
+        </p>
+        <p v-else-if="livresFiltres.length === 0" class="note note--info">
+          Aucun livre ne correspond à vos filtres.
+        </p>
+
+        <div v-else class="grille">
+          <article v-for="livre in livresFiltres" :key="livre.id" class="tuile">
+            <button
+              type="button"
+              class="tuile-detail"
+              :aria-label="`Voir le détail de ${livre.data().titre}`"
+              @click="ouvrirDetail(livre.id)"
             >
+              <div v-if="livre.data().couvertureBase64" class="couverture">
+                <img
+                  :src="livre.data().couvertureBase64"
+                  :alt="`Couverture de ${livre.data().titre}`"
+                />
+              </div>
+              <div v-else class="couverture" aria-hidden="true">{{ livre.data().titre }}</div>
+              <h3 class="tuile-titre">{{ livre.data().titre }}</h3>
+              <p class="tuile-auteur">{{ livre.data().auteur }}</p>
+              <p
+                class="tuile-dispo"
+                :class="{ 'tuile-dispo--vide': nombreExemplaires(livre.id) === 0 }"
+              >
+                {{ nombreExemplaires(livre.id) > 0
+                  ? `${nombreExemplaires(livre.id)} exemplaire(s) disponible(s)`
+                  : 'Aucun exemplaire disponible' }}
+              </p>
+              <span class="tuile-pied">
+                <span class="pastille">{{ nomCategorie(livre.data().categorieId) }}</span>
+                <span class="tuile-icone" aria-hidden="true">
+                  <ion-icon :icon="bookOutline" />
+                </span>
+              </span>
+            </button>
+            <button
+              v-if="role === 'membre' && nombreExemplaires(livre.id) > 0"
+              type="button"
+              class="btn btn--primaire btn--petit btn--bloc"
+              :disabled="demandesEnCours.has(livre.id) || demandesEnvoyees.has(livre.id)"
+              @click="demander(livre)"
+            >
+              <ion-icon :icon="sendOutline" />
               {{ demandesEnvoyees.has(livre.id)
                 ? 'Demande envoyée'
                 : demandesEnCours.has(livre.id)
                   ? 'Envoi en cours…'
                   : 'Demander un emprunt' }}
-            </ion-button>
-          </ion-label>
-        </ion-item>
-      </ion-list>
-      <ion-text v-if="messageDemande" color="success"><p>{{ messageDemande }}</p></ion-text>
-      <ion-text v-if="erreurDemande" color="danger"><p>{{ erreurDemande }}</p></ion-text>
+            </button>
+          </article>
+        </div>
+
+        <p v-if="messageDemande" class="note note--ok">{{ messageDemande }}</p>
+        <p v-if="erreurDemande" class="note note--erreur">{{ erreurDemande }}</p>
+      </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { onIonViewWillEnter } from '@ionic/vue';
+import { onIonViewWillEnter, IonPage, IonContent, IonSpinner, IonIcon } from '@ionic/vue';
 import {
-  IonPage,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonContent,
-  IonText,
-  IonSpinner,
-  IonButton,
-  IonList,
-  IonItem,
-  IonLabel,
-  IonThumbnail,
-} from '@ionic/vue';
+  book,
+  bookOutline,
+  closeOutline,
+  createOutline,
+  folderOpen,
+  funnel,
+  gridOutline,
+  searchOutline,
+  sendOutline,
+  star,
+} from 'ionicons/icons';
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import {
   chargerCategories,
   chargerExemplairesDisponibles,
@@ -96,6 +171,7 @@ import type {
 } from '@/models/firestore';
 import type { QueryDocumentSnapshot } from 'firebase/firestore';
 
+const router = useRouter();
 const categories = ref<QueryDocumentSnapshot<Categorie>[]>([]);
 const livres = ref<QueryDocumentSnapshot<Livre>[]>([]);
 const exemplairesDisponibles = ref<QueryDocumentSnapshot<Exemplaire>[]>([]);
@@ -106,6 +182,9 @@ const demandesEnCours = ref(new Set<string>());
 const demandesEnvoyees = ref(new Set<string>());
 const messageDemande = ref('');
 const erreurDemande = ref('');
+const recherche = ref('');
+const categorieActive = ref<string | null>(null);
+const iconesCategories = [bookOutline, createOutline, folderOpen];
 
 const nomsCategories = computed(
   () => new Map(categories.value.map((categorie) => [categorie.id, categorie.data().nom])),
@@ -118,6 +197,18 @@ const nombresExemplairesDisponibles = computed(() => {
   }
   return nombres;
 });
+const livresFiltres = computed(() => {
+  const terme = recherche.value.trim().toLocaleLowerCase();
+  return livres.value.filter((livre) => {
+    const donnees = livre.data();
+    const correspondCategorie = categorieActive.value === null
+      || donnees.categorieId === categorieActive.value;
+    const correspondTexte = !terme
+      || donnees.titre.toLocaleLowerCase().includes(terme)
+      || donnees.auteur.toLocaleLowerCase().includes(terme);
+    return correspondCategorie && correspondTexte;
+  });
+});
 
 function nomCategorie(categorieId: string): string {
   return nomsCategories.value.get(categorieId) ?? 'Catégorie inconnue';
@@ -125,6 +216,15 @@ function nomCategorie(categorieId: string): string {
 
 function nombreExemplaires(livreId: string): number {
   return nombresExemplairesDisponibles.value.get(livreId) ?? 0;
+}
+
+function ouvrirDetail(livreId: string): void {
+  void router.push(`/tabs/livres/${livreId}`);
+}
+
+function reinitialiser(): void {
+  recherche.value = '';
+  categorieActive.value = null;
 }
 
 async function charger(): Promise<void> {
@@ -181,22 +281,26 @@ onIonViewWillEnter(charger);
 </script>
 
 <style scoped>
-.etat {
+.tuile-detail {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 2rem 1rem;
-  text-align: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
 
-.couverture-livre {
-  width: 92px;
-  height: 128px;
-  --size: 128px;
+.tuile-detail:focus-visible {
+  border-radius: 12px;
+  outline: 3px solid var(--violet-500);
+  outline-offset: 3px;
 }
 
-.couverture-livre img {
+.tuile .couverture img {
   width: 100%;
   height: 100%;
   object-fit: cover;

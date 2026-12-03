@@ -1,84 +1,91 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Bibliothèque — compte</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <ion-content class="bib-auth" :fullscreen="true">
+      <div class="auth">
+        <div class="auth-logo" role="img" aria-label="Bibliothèque" />
+        <h1 class="auth-marque">Bibliothèque</h1>
+        <p class="auth-slogan">Lire • Découvrir • Apprendre</p>
 
-    <ion-content class="ion-padding">
-      <ion-card class="auth-card">
-        <ion-card-header>
-          <ion-card-title>
-            {{ mode === 'connexion' ? 'Se connecter' : 'Créer un compte' }}
-          </ion-card-title>
-        </ion-card-header>
+        <h2 class="auth-titre">{{ mode === 'connexion' ? 'Bienvenue !' : 'Créer un compte' }}</h2>
+        <p class="auth-sous-titre">
+          {{ mode === 'connexion'
+            ? 'Connectez-vous pour accéder à votre espace'
+            : 'Inscrivez-vous pour accéder à votre espace' }}
+        </p>
 
-        <ion-card-content>
-          <ion-segment v-model="mode">
-            <ion-segment-button value="connexion">
-              <ion-label>Connexion</ion-label>
-            </ion-segment-button>
-            <ion-segment-button value="inscription">
-              <ion-label>Inscription</ion-label>
-            </ion-segment-button>
-          </ion-segment>
-
-          <form class="auth-form" @submit.prevent="soumettre">
-            <ion-input
-              v-if="mode === 'inscription'"
+        <form class="auth-form" @submit.prevent="soumettre">
+          <div v-if="mode === 'inscription'" class="champ-auth">
+            <ion-icon :icon="personOutline" />
+            <input
               v-model="nomUtilisateur"
+              class="saisie"
               type="text"
-              fill="outline"
-              label-placement="stacked"
+              placeholder="Nom d’affichage"
+              aria-label="Nom d’affichage"
               autocomplete="name"
               :maxlength="60"
               required
-            >
-              <span slot="label" class="form-field-label">Nom d’affichage</span>
-            </ion-input>
-            <ion-input
+            />
+          </div>
+          <div class="champ-auth">
+            <ion-icon :icon="mail" />
+            <input
               v-model="email"
+              class="saisie"
               type="email"
-              fill="outline"
-              label-placement="stacked"
+              placeholder="Adresse e-mail"
+              aria-label="Adresse e-mail"
               autocomplete="email"
               required
-            >
-              <span slot="label" class="form-field-label">Adresse e-mail</span>
-            </ion-input>
-            <ion-input
+            />
+          </div>
+          <div class="champ-auth">
+            <ion-icon :icon="lockClosed" />
+            <input
               v-model="motDePasse"
-              type="password"
-              fill="outline"
-              label-placement="stacked"
+              class="saisie"
+              :type="voirMotDePasse ? 'text' : 'password'"
+              placeholder="Mot de passe"
+              aria-label="Mot de passe"
               :autocomplete="mode === 'inscription' ? 'new-password' : 'current-password'"
               required
+            />
+            <button
+              type="button"
+              class="champ-oeil"
+              :aria-label="voirMotDePasse ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              @click="voirMotDePasse = !voirMotDePasse"
             >
-              <span slot="label" class="form-field-label">Mot de passe</span>
-            </ion-input>
-            <ion-input
-              v-if="mode === 'inscription'"
+              <ion-icon :icon="voirMotDePasse ? eyeOutline : eyeOffOutline" />
+            </button>
+          </div>
+          <div v-if="mode === 'inscription'" class="champ-auth">
+            <ion-icon :icon="lockClosed" />
+            <input
               v-model="confirmation"
-              type="password"
-              fill="outline"
-              label-placement="stacked"
+              class="saisie"
+              :type="voirMotDePasse ? 'text' : 'password'"
+              placeholder="Confirmer le mot de passe"
+              aria-label="Confirmer le mot de passe"
               autocomplete="new-password"
               required
-            >
-              <span slot="label" class="form-field-label">Confirmer le mot de passe</span>
-            </ion-input>
+            />
+          </div>
 
-            <ion-text v-if="erreur" color="danger">
-              <p>{{ erreur }}</p>
-            </ion-text>
+          <p v-if="erreur" class="note note--erreur">{{ erreur }}</p>
 
-            <ion-button expand="block" type="submit" :disabled="chargement">
-              {{ chargement ? 'Veuillez patienter…' : mode === 'connexion' ? 'Se connecter' : 'Créer mon compte' }}
-            </ion-button>
-          </form>
-        </ion-card-content>
-      </ion-card>
+          <button class="btn btn--primaire btn--bloc" type="submit" :disabled="chargement">
+            {{ chargement ? 'Veuillez patienter…' : mode === 'connexion' ? 'Se connecter' : 'Créer mon compte' }}
+          </button>
+        </form>
+
+        <button type="button" class="btn btn--contour btn--bloc" @click="basculerMode">
+          <ion-icon :icon="mode === 'connexion' ? personAddOutline : logInOutline" />
+          {{ mode === 'connexion' ? 'S’inscrire' : 'Se connecter' }}
+        </button>
+
+        <div class="deco deco--livres" />
+      </div>
     </ion-content>
   </ion-page>
 </template>
@@ -86,11 +93,10 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { FirebaseError } from 'firebase/app';
+import { IonPage, IonContent, IonIcon } from '@ionic/vue';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonCard, IonCardHeader,
-  IonCardTitle, IonCardContent, IonSegment, IonSegmentButton, IonLabel, IonInput,
-  IonButton, IonText,
-} from '@ionic/vue';
+  mail, lockClosed, personOutline, personAddOutline, logInOutline, eyeOutline, eyeOffOutline,
+} from 'ionicons/icons';
 import { useRouter } from 'vue-router';
 import { connecter, erreurInitialisationAuth, inscrire } from '@/services/auth';
 
@@ -100,6 +106,7 @@ const nomUtilisateur = ref('');
 const email = ref('');
 const motDePasse = ref('');
 const confirmation = ref('');
+const voirMotDePasse = ref(false);
 const chargement = ref(false);
 const erreur = ref<string | null>(
   erreurInitialisationAuth.value
@@ -110,6 +117,10 @@ const erreur = ref<string | null>(
 watch(mode, () => {
   erreur.value = null;
 });
+
+function basculerMode(): void {
+  mode.value = mode.value === 'connexion' ? 'inscription' : 'connexion';
+}
 
 function messageErreurAuth(e: unknown): string {
   if (!(e instanceof FirebaseError)) {
@@ -184,16 +195,3 @@ async function soumettre(): Promise<void> {
   }
 }
 </script>
-
-<style scoped>
-.auth-card {
-  max-width: 480px;
-  margin: 24px auto;
-}
-
-.auth-form {
-  display: grid;
-  gap: 18px;
-  margin-top: 20px;
-}
-</style>

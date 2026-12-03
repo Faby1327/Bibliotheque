@@ -1,49 +1,50 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/catalogue" />
-        </ion-buttons>
-        <ion-title>Détail du livre</ion-title>
-      </ion-toolbar>
+    <ion-header class="bib-head">
+      <div class="hero">
+        <div class="hero-barre">
+          <ion-buttons>
+            <ion-back-button default-href="/tabs/catalogue" text="" />
+          </ion-buttons>
+          <h1 class="hero-titre">Détail du livre</h1>
+        </div>
+      </div>
     </ion-header>
 
-    <ion-content class="ion-padding">
-      <div v-if="chargement" class="etat">
-        <ion-spinner name="crescent" />
-        <ion-text color="medium">Chargement du livre…</ion-text>
-      </div>
-
-      <div v-else-if="erreur" class="etat">
-        <ion-text color="danger">{{ erreur }}</ion-text>
-        <ion-button @click="charger">Réessayer</ion-button>
-      </div>
-
-      <ion-card v-else-if="livre">
-        <img
-          v-if="livre.couvertureBase64"
-          class="couverture-detail"
-          :src="livre.couvertureBase64"
-          :alt="`Couverture de ${livre.titre}`"
-        />
-        <ion-card-header>
-          <ion-card-title>{{ livre.titre }}</ion-card-title>
-          <ion-card-subtitle>
+    <ion-content class="bib-content">
+      <div class="page-corps">
+        <div v-if="chargement" class="etat">
+          <ion-spinner name="crescent" />
+          <span>Chargement du livre…</span>
+        </div>
+        <div v-else-if="erreur" class="etat">
+          <span class="note--erreur">{{ erreur }}</span>
+          <button type="button" class="btn btn--primaire btn--petit" @click="charger">
+            Réessayer
+          </button>
+        </div>
+        <section v-else-if="livre" class="carte-formulaire detail-livre">
+          <div v-if="livre.couvertureBase64" class="couverture-detail">
+            <img
+              :src="livre.couvertureBase64"
+              :alt="`Couverture de ${livre.titre}`"
+            />
+          </div>
+          <h2 class="detail-titre">{{ livre.titre }}</h2>
+          <p class="detail-sous-titre">
             {{ livre.auteur }} · {{ categorie?.nom ?? 'Catégorie inconnue' }}
-          </ion-card-subtitle>
-        </ion-card-header>
-        <ion-card-content>
-          <h2>Description</h2>
+          </p>
+          <h3>Description</h3>
           <p>{{ livre.description }}</p>
           <p class="disponibilite">
             {{ nombreExemplairesDisponibles > 0
               ? `${nombreExemplairesDisponibles} exemplaire(s) disponible(s)`
               : 'Aucun exemplaire disponible' }}
           </p>
-          <ion-button
+          <button
             v-if="role === 'membre'"
-            expand="block"
+            type="button"
+            class="btn btn--primaire btn--bloc"
             :disabled="nombreExemplairesDisponibles === 0 || demandeEnCours || demandeEnvoyee"
             @click="demander"
           >
@@ -54,15 +55,11 @@
                 : nombreExemplairesDisponibles === 0
                   ? 'Indisponible'
                   : 'Demander un emprunt' }}
-          </ion-button>
-          <ion-text v-if="messageDemande" color="success">
-            <p>{{ messageDemande }}</p>
-          </ion-text>
-          <ion-text v-if="erreurDemande" color="danger">
-            <p>{{ erreurDemande }}</p>
-          </ion-text>
-        </ion-card-content>
-      </ion-card>
+          </button>
+          <p v-if="messageDemande" class="note note--ok">{{ messageDemande }}</p>
+          <p v-if="erreurDemande" class="note note--erreur">{{ erreurDemande }}</p>
+        </section>
+      </div>
     </ion-content>
   </ion-page>
 </template>
@@ -72,19 +69,10 @@ import { ref } from 'vue';
 import {
   IonPage,
   IonHeader,
-  IonToolbar,
-  IonTitle,
   IonButtons,
   IonBackButton,
   IonContent,
   IonSpinner,
-  IonText,
-  IonButton,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
   onIonViewWillEnter,
 } from '@ionic/vue';
 import { useRoute } from 'vue-router';
@@ -202,11 +190,33 @@ onIonViewWillEnter(charger);
 }
 
 .couverture-detail {
-  display: block;
-  width: min(100%, 320px);
-  max-height: 440px;
+  width: min(100%, 280px);
+  aspect-ratio: 2 / 3;
   margin: 1rem auto 0;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 6px 12px rgba(30, 26, 61, 0.2);
+}
+
+.couverture-detail img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+}
+
+.detail-livre {
+  margin-top: 16px;
+}
+
+.detail-titre {
+  margin: 14px 0 4px;
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.detail-sous-titre {
+  color: var(--texte-doux);
 }
 
 .disponibilite {

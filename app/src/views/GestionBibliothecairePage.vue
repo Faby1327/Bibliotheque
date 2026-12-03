@@ -1,142 +1,141 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-title>Gestion des emprunts</ion-title>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-segment v-model="statutChoisi" scrollable @ion-change="chargerEmprunts">
-          <ion-segment-button value="en_attente">
-            <ion-label>En attente</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="en_cours">
-            <ion-label>En cours</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="refuse">
-            <ion-label>Refusés</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="retourne">
-            <ion-label>Retournés</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </ion-toolbar>
+    <ion-header class="bib-head">
+      <div class="hero">
+        <div class="hero-barre">
+          <h1 class="hero-titre">Gestion des emprunts</h1>
+          <button
+            type="button"
+            class="hero-icone"
+            aria-label="Actualiser les emprunts"
+            :disabled="chargement"
+            @click="actualiser"
+          >
+            <ion-icon :icon="refreshOutline" />
+          </button>
+        </div>
+        <div class="onglets">
+          <button
+            v-for="statut in statuts"
+            :key="statut.valeur"
+            type="button"
+            class="onglet"
+            :class="{ 'onglet--actif': statutChoisi === statut.valeur }"
+            @click="choisirStatut(statut.valeur)"
+          >
+            {{ statut.libelle }}
+            <span v-if="compteurs[statut.valeur] !== undefined" class="compteur">
+              {{ compteurs[statut.valeur] }}
+            </span>
+          </button>
+        </div>
+      </div>
     </ion-header>
 
-    <ion-content class="ion-padding">
-      <ion-card>
-        <ion-card-header>
-          <ion-card-title>{{ libelleStatut(statutChoisi) }}</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <ion-button
-            fill="outline"
-            :disabled="chargement"
-            @click="chargerEmprunts"
-          >
-            Actualiser
-          </ion-button>
+    <ion-content class="bib-content">
+      <div class="page">
+        <div v-if="chargement" class="etat">
+          <ion-spinner name="crescent" />
+          <span>Chargement…</span>
+        </div>
+        <p v-else-if="erreurChargement" class="note note--erreur page-corps">
+          {{ erreurChargement }}
+        </p>
+        <p v-else-if="emprunts.length === 0" class="note note--info page-corps">
+          {{ messageVide(statutChoisi) }}
+        </p>
 
-          <div v-if="chargement" class="etat">
-            <ion-spinner name="crescent" />
-            <ion-text color="medium">Chargement…</ion-text>
-          </div>
-          <ion-text v-else-if="erreurChargement" color="danger">
-            <p>{{ erreurChargement }}</p>
-          </ion-text>
-          <ion-text v-else-if="emprunts.length === 0" color="medium">
-            <p>{{ messageVide(statutChoisi) }}</p>
-          </ion-text>
-
-          <div v-else>
-            <ion-card v-for="emprunt in emprunts" :key="emprunt.id" class="carte-emprunt">
-              <ion-card-header class="entete-emprunt">
-                <ion-thumbnail
-                  v-if="couvertureLivre(emprunt.data().livreId)"
-                  class="couverture-livre"
+        <div v-else class="liste">
+          <article v-for="emprunt in emprunts" :key="emprunt.id" class="carte-livre">
+            <div v-if="couvertureLivre(emprunt.data().livreId)" class="couverture">
+              <img
+                :src="couvertureLivre(emprunt.data().livreId)"
+                :alt="`Couverture de ${titreLivre(emprunt.data().livreId)}`"
+              />
+            </div>
+            <div v-else class="couverture" aria-hidden="true">
+              {{ titreLivre(emprunt.data().livreId) }}
+            </div>
+            <div class="carte-corps">
+              <h2 class="carte-titre-livre">{{ titreLivre(emprunt.data().livreId) }}</h2>
+              <p class="carte-sous-titre">{{ auteurLivre(emprunt.data().livreId) }}</p>
+              <span class="pastille" :class="`pastille--${emprunt.data().statut}`">
+                {{ libelleStatutCarte(emprunt.data().statut) }}
+              </span>
+              <p class="ligne-info">
+                <ion-icon :icon="personOutline" />
+                Membre : {{ nomUtilisateur(emprunt.data().utilisateurId) }}
+              </p>
+              <p class="ligne-info">
+                <ion-icon :icon="bookmarkOutline" />
+                Exemplaire : {{ codeLisibleExemplaire(emprunt.data().exemplaireId) }}
+              </p>
+              <p class="ligne-info">
+                <ion-icon :icon="calendarOutline" />
+                Demande reçue : {{ formaterDate(emprunt.data().creeLe) }}
+              </p>
+              <p v-if="emprunt.data().traiteLe" class="ligne-info">
+                <ion-icon :icon="checkmarkCircleOutline" />
+                {{ emprunt.data().statut === 'refuse' ? 'Refusée le :' : 'Acceptée le :' }}
+                {{ formaterDate(emprunt.data().traiteLe) }}
+              </p>
+              <p v-if="emprunt.data().dateEcheance" class="ligne-info">
+                <ion-icon :icon="timeOutline" />
+                Date d’échéance : {{ formaterDate(emprunt.data().dateEcheance) }}
+              </p>
+              <p v-if="emprunt.data().dateRetour" class="ligne-info">
+                <ion-icon :icon="checkmarkDoneOutline" />
+                Retourné le : {{ formaterDate(emprunt.data().dateRetour) }}
+              </p>
+              <div v-if="statutChoisi === 'en_attente'" class="actions">
+                <button
+                  type="button"
+                  class="btn btn--primaire btn--petit"
+                  :disabled="demandeEnCoursId !== null || retourEnCoursId !== null"
+                  @click="traiterDemande(emprunt.id, true)"
                 >
-                  <img
-                    :src="couvertureLivre(emprunt.data().livreId)"
-                    :alt="`Couverture de ${titreLivre(emprunt.data().livreId)}`"
-                  />
-                </ion-thumbnail>
-                <div class="informations-livre">
-                  <ion-card-title>{{ titreLivre(emprunt.data().livreId) }}</ion-card-title>
-                  <ion-card-subtitle>{{ auteurLivre(emprunt.data().livreId) }}</ion-card-subtitle>
-                  <ion-chip :color="couleurStatut(emprunt.data().statut)">
-                    <ion-label>{{ libelleStatutCarte(emprunt.data().statut) }}</ion-label>
-                  </ion-chip>
-                </div>
-              </ion-card-header>
-              <ion-card-content>
-                <p><strong>Membre :</strong> {{ nomUtilisateur(emprunt.data().utilisateurId) }}</p>
-                <p>
-                  <strong>Exemplaire :</strong>
-                  {{ codeLisibleExemplaire(emprunt.data().exemplaireId) }}
-                </p>
-                <p><strong>Demande reçue :</strong> {{ formaterDate(emprunt.data().creeLe) }}</p>
-                <p v-if="emprunt.data().traiteLe">
-                  <strong>
-                    {{ emprunt.data().statut === 'refuse' ? 'Refusée le :' : 'Acceptée le :' }}
-                  </strong>
-                  {{ formaterDate(emprunt.data().traiteLe) }}
-                </p>
-                <p v-if="emprunt.data().dateEcheance">
-                  <strong>Date d’échéance :</strong>
-                  {{ formaterDate(emprunt.data().dateEcheance) }}
-                </p>
-                <p v-if="emprunt.data().dateRetour">
-                  <strong>Retourné le :</strong> {{ formaterDate(emprunt.data().dateRetour) }}
-                </p>
-
-                <div v-if="statutChoisi === 'en_attente'" class="actions-demande">
-                  <ion-button
-                    size="small"
-                    :disabled="demandeEnCoursId !== null || retourEnCoursId !== null"
-                    @click="traiterDemande(emprunt.id, true)"
-                  >
-                    Accepter
-                  </ion-button>
-                  <ion-button
-                    size="small"
-                    color="medium"
-                    fill="outline"
-                    :disabled="demandeEnCoursId !== null || retourEnCoursId !== null"
-                    @click="traiterDemande(emprunt.id, false)"
-                  >
-                    Refuser
-                  </ion-button>
-                </div>
-                <ion-button
-                  v-else-if="statutChoisi === 'en_cours'"
-                  expand="block"
-                  size="small"
+                  <ion-icon :icon="checkmarkOutline" />
+                  Accepter
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--contour btn--petit"
+                  :disabled="demandeEnCoursId !== null || retourEnCoursId !== null"
+                  @click="traiterDemande(emprunt.id, false)"
+                >
+                  <ion-icon :icon="closeOutline" />
+                  Refuser
+                </button>
+              </div>
+              <div v-else-if="statutChoisi === 'en_cours'" class="actions">
+                <button
+                  type="button"
+                  class="btn btn--primaire btn--petit"
                   :disabled="retourEnCoursId !== null || demandeEnCoursId !== null"
                   @click="enregistrerRetour(emprunt.id)"
                 >
+                  <ion-icon :icon="arrowUndoOutline" />
                   {{ retourEnCoursId === emprunt.id
                     ? 'Enregistrement…'
                     : 'Enregistrer le retour' }}
-                </ion-button>
-              </ion-card-content>
-            </ion-card>
-          </div>
-        </ion-card-content>
-      </ion-card>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
 
-      <ion-text v-if="erreurLivres" color="danger">
-        <p>{{ erreurLivres }}</p>
-      </ion-text>
-      <ion-text v-if="messageOperation" color="success"><p>{{ messageOperation }}</p></ion-text>
-      <ion-text v-if="erreurTraitement" color="danger">
-        <p>{{ erreurTraitement }}</p>
-      </ion-text>
-      <ion-text v-if="erreurRetour" color="danger"><p>{{ erreurRetour }}</p></ion-text>
-      <ion-text v-if="erreurUtilisateurs" color="danger">
-        <p>{{ erreurUtilisateurs }}</p>
-      </ion-text>
-      <ion-text v-if="erreurExemplaires" color="danger">
-        <p>{{ erreurExemplaires }}</p>
-      </ion-text>
+        <div class="page-corps">
+          <p v-if="erreurLivres" class="note note--erreur">{{ erreurLivres }}</p>
+          <p v-if="erreurUtilisateurs" class="note note--erreur">{{ erreurUtilisateurs }}</p>
+          <p v-if="erreurExemplaires" class="note note--erreur">{{ erreurExemplaires }}</p>
+          <p v-if="erreurCompteurs" class="note note--erreur">{{ erreurCompteurs }}</p>
+          <p v-if="messageOperation" class="note note--ok">{{ messageOperation }}</p>
+          <p v-if="erreurTraitement" class="note note--erreur">{{ erreurTraitement }}</p>
+          <p v-if="erreurRetour" class="note note--erreur">{{ erreurRetour }}</p>
+        </div>
+        <p class="bonne-lecture">Bonne lecture !</p>
+        <div class="deco deco--ouvert" />
+      </div>
     </ion-content>
   </ion-page>
 </template>
@@ -146,24 +145,23 @@ import { computed, ref } from 'vue';
 import {
   IonPage,
   IonHeader,
-  IonToolbar,
-  IonTitle,
   IonContent,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonButton,
-  IonText,
-  IonSegment,
-  IonSegmentButton,
-  IonLabel,
-  IonChip,
-  IonThumbnail,
+  IonIcon,
   IonSpinner,
   onIonViewWillEnter,
 } from '@ionic/vue';
+import {
+  arrowUndoOutline,
+  bookmarkOutline,
+  calendarOutline,
+  checkmarkCircleOutline,
+  checkmarkDoneOutline,
+  checkmarkOutline,
+  closeOutline,
+  personOutline,
+  refreshOutline,
+  timeOutline,
+} from 'ionicons/icons';
 import {
   chargerExemplaires,
   chargerLivres,
@@ -190,6 +188,13 @@ const emprunts = ref<QueryDocumentSnapshot<Emprunt>[]>([]);
 const exemplaires = ref<QueryDocumentSnapshot<Exemplaire>[]>([]);
 const profilsUtilisateurs = ref<QueryDocumentSnapshot<Utilisateur>[]>([]);
 const statutChoisi = ref<StatutEmprunt>('en_attente');
+const statuts: { valeur: StatutEmprunt; libelle: string }[] = [
+  { valeur: 'en_attente', libelle: 'En attente' },
+  { valeur: 'en_cours', libelle: 'En cours' },
+  { valeur: 'refuse', libelle: 'Refusés' },
+  { valeur: 'retourne', libelle: 'Retournés' },
+];
+const compteurs = ref<Partial<Record<StatutEmprunt, number>>>({});
 const chargement = ref(true);
 const demandeEnCoursId = ref<string | null>(null);
 const retourEnCoursId = ref<string | null>(null);
@@ -200,6 +205,7 @@ const erreurTraitement = ref('');
 const erreurRetour = ref('');
 const erreurUtilisateurs = ref('');
 const erreurExemplaires = ref('');
+const erreurCompteurs = ref('');
 
 const titresLivres = computed(
   () => new Map(livres.value.map((livre) => [livre.id, livre.data().titre])),
@@ -234,19 +240,6 @@ function codeLisibleExemplaire(exemplaireId: string): string {
   return codesExemplaires.value.get(exemplaireId) ?? 'Code inconnu';
 }
 
-function libelleStatut(statut: StatutEmprunt): string {
-  switch (statut) {
-    case 'en_attente':
-      return 'Demandes en attente';
-    case 'en_cours':
-      return 'Emprunts en cours';
-    case 'refuse':
-      return 'Demandes refusées';
-    case 'retourne':
-      return 'Emprunts retournés';
-  }
-}
-
 function libelleStatutCarte(statut: StatutEmprunt): string {
   switch (statut) {
     case 'en_attente':
@@ -257,20 +250,6 @@ function libelleStatutCarte(statut: StatutEmprunt): string {
       return 'Refusé';
     case 'retourne':
       return 'Retourné';
-  }
-}
-
-function couleurStatut(statut: StatutEmprunt):
-'warning' | 'primary' | 'danger' | 'success' {
-  switch (statut) {
-    case 'en_attente':
-      return 'warning';
-    case 'en_cours':
-      return 'primary';
-    case 'refuse':
-      return 'danger';
-    case 'retourne':
-      return 'success';
   }
 }
 
@@ -347,6 +326,35 @@ async function chargerEmprunts(): Promise<void> {
   }
 }
 
+async function chargerCompteurs(): Promise<void> {
+  erreurCompteurs.value = '';
+
+  try {
+    const resultats = await Promise.all(
+      statuts.map((statut) => chargerEmpruntsParStatut(statut.valeur)),
+    );
+    const nombres: Partial<Record<StatutEmprunt, number>> = {};
+    statuts.forEach((statut, index) => {
+      nombres[statut.valeur] = resultats[index].length;
+    });
+    compteurs.value = nombres;
+  } catch (cause) {
+    compteurs.value = {};
+    erreurCompteurs.value = cause instanceof Error
+      ? cause.message
+      : 'Impossible de charger les compteurs d’emprunts.';
+  }
+}
+
+function choisirStatut(statut: StatutEmprunt): void {
+  statutChoisi.value = statut;
+  void chargerEmprunts();
+}
+
+async function actualiser(): Promise<void> {
+  await Promise.all([chargerEmprunts(), chargerCompteurs()]);
+}
+
 async function traiterDemande(empruntId: string, accepter: boolean): Promise<void> {
   demandeEnCoursId.value = empruntId;
   erreurTraitement.value = '';
@@ -360,7 +368,7 @@ async function traiterDemande(empruntId: string, accepter: boolean): Promise<voi
       await refuserDemande(empruntId);
       messageOperation.value = 'Demande refusée.';
     }
-    await chargerEmprunts();
+    await actualiser();
   } catch (cause) {
     erreurTraitement.value = cause instanceof Error
       ? cause.message
@@ -378,7 +386,7 @@ async function enregistrerRetour(empruntId: string): Promise<void> {
   try {
     await retournerEmprunt(empruntId);
     messageOperation.value = 'Retour enregistré ; l’exemplaire est de nouveau disponible.';
-    await chargerEmprunts();
+    await actualiser();
   } catch (cause) {
     erreurRetour.value = cause instanceof Error
       ? cause.message
@@ -393,62 +401,14 @@ onIonViewWillEnter(() => {
   void chargerListeExemplaires();
   void chargerListeUtilisateurs();
   void chargerEmprunts();
+  void chargerCompteurs();
 });
 </script>
 
 <style scoped>
-.etat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 0;
-  text-align: center;
-}
-
-.actions-demande {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.carte-emprunt {
-  margin-inline: 0;
-}
-
-.entete-emprunt {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.couverture-livre {
-  width: 76px;
-  height: 108px;
-  flex: 0 0 auto;
-  --size: 108px;
-}
-
-.couverture-livre img {
+.carte-livre .couverture img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.informations-livre {
-  min-width: 0;
-}
-
-.informations-livre ion-chip {
-  margin-inline-start: 0;
-}
-
-.informations-livre ion-card-title {
-  font-size: 1.05rem;
-}
-
-ion-card-content p {
-  margin-block: 0.5rem;
 }
 </style>

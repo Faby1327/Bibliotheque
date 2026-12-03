@@ -1,161 +1,135 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/gestion-catalogue" />
-        </ion-buttons>
-        <ion-title>Créer dans le catalogue</ion-title>
-      </ion-toolbar>
+    <ion-header class="bib-head">
+      <div class="hero">
+        <div class="hero-barre">
+          <ion-buttons>
+            <ion-back-button default-href="/tabs/gestion-catalogue" text="" />
+          </ion-buttons>
+          <h1 class="hero-titre">Créer dans le catalogue</h1>
+        </div>
+      </div>
     </ion-header>
 
-    <ion-content class="ion-padding">
-      <ion-card>
-        <ion-card-header>
-          <ion-card-title>Ajouter une catégorie</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <ion-input
-            v-model="nomCategorie"
-            fill="outline"
-            label-placement="stacked"
-            :maxlength="60"
-            required
-          >
-            <span slot="label" class="form-field-label">Nom de la catégorie</span>
-          </ion-input>
-          <ion-button
-            expand="block"
-            :disabled="enregistrement || !nomCategorie.trim()"
-            @click="creerCategorie"
-          >
-            Ajouter la catégorie
-          </ion-button>
-        </ion-card-content>
-      </ion-card>
-
-      <ion-card>
-        <ion-card-header>
-          <ion-card-title>Ajouter un livre</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <ion-input
-            v-model="titre"
-            fill="outline"
-            label-placement="stacked"
-            :maxlength="150"
-            required
-          >
-            <span slot="label" class="form-field-label">Titre</span>
-          </ion-input>
-          <ion-input
-            v-model="auteur"
-            fill="outline"
-            label-placement="stacked"
-            :maxlength="120"
-            required
-          >
-            <span slot="label" class="form-field-label">Auteur</span>
-          </ion-input>
-          <ion-textarea
-            v-model="description"
-            fill="outline"
-            label-placement="stacked"
-            auto-grow
-            required
-          >
-            <span slot="label" class="form-field-label">Description</span>
-          </ion-textarea>
-
-          <div class="couverture">
-            <ion-text color="medium">
-              <p>Couverture (JPG/JPEG, PNG ou WebP, 500 Ko maximum)</p>
-            </ion-text>
-            <input
-              ref="champCouverture"
-              class="champ-fichier"
-              type="file"
-              accept="image/jpeg,image/jpg,image/png,image/webp"
-              aria-label="Choisir une image de couverture"
-              @change="choisirCouverture"
-            />
-            <ion-button
-              fill="outline"
-              :disabled="enregistrement"
-              @click="champCouverture?.click()"
+    <ion-content class="bib-content">
+      <div class="page-corps">
+        <section class="carte-formulaire">
+          <h2><ion-icon :icon="folderOpenOutline" />Ajouter une catégorie</h2>
+          <form class="formulaire" @submit.prevent="creerCategorie">
+            <label class="etiquette">
+              Nom de la catégorie
+              <input v-model="nomCategorie" class="saisie" type="text" :maxlength="60" required />
+            </label>
+            <button
+              type="submit"
+              class="btn btn--primaire btn--bloc"
+              :disabled="enregistrement || !nomCategorie.trim()"
             >
-              Choisir une image
-            </ion-button>
-            <ion-button
-              v-if="couvertureBase64"
-              fill="clear"
-              color="medium"
-              :disabled="enregistrement"
-              @click="retirerCouverture"
+              <ion-icon :icon="addCircleOutline" />
+              Ajouter la catégorie
+            </button>
+          </form>
+        </section>
+
+        <section class="carte-formulaire">
+          <h2><ion-icon :icon="bookOutline" />Ajouter un livre</h2>
+          <form class="formulaire" @submit.prevent="creerLivre">
+            <label class="etiquette">
+              Titre
+              <input v-model="titre" class="saisie" type="text" :maxlength="150" required />
+            </label>
+            <label class="etiquette">
+              Auteur
+              <input v-model="auteur" class="saisie" type="text" :maxlength="120" required />
+            </label>
+            <label class="etiquette">
+              Description
+              <textarea v-model="description" class="saisie" rows="3" required></textarea>
+            </label>
+            <label class="etiquette">
+              Catégorie
+              <select v-model="categorieId" class="saisie">
+                <option value="" disabled>Choisir une catégorie</option>
+                <option
+                  v-for="categorie in categories"
+                  :key="categorie.id"
+                  :value="categorie.id"
+                >
+                  {{ categorie.data().nom }}
+                </option>
+              </select>
+            </label>
+            <label class="etiquette">
+              Nombre d’exemplaires à créer (1–100)
+              <input
+                v-model="nombreExemplaires"
+                class="saisie"
+                type="number"
+                :min="1"
+                :max="100"
+              />
+            </label>
+
+            <div class="couverture-formulaire">
+              <p class="etiquette">Couverture (JPG/JPEG, PNG ou WebP, 500 Ko maximum)</p>
+              <input
+                ref="champCouverture"
+                class="champ-fichier"
+                type="file"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
+                aria-label="Choisir une image de couverture"
+                @change="choisirCouverture"
+              />
+              <button
+                type="button"
+                class="btn btn--contour btn--bloc"
+                :disabled="enregistrement"
+                @click="champCouverture?.click()"
+              >
+                Choisir une image
+              </button>
+              <button
+                v-if="couvertureBase64"
+                type="button"
+                class="btn btn--contour btn--bloc"
+                :disabled="enregistrement"
+                @click="retirerCouverture"
+              >
+                Retirer l’image
+              </button>
+              <div v-if="couvertureBase64" class="apercu-couverture">
+                <img
+                  :src="couvertureBase64"
+                  alt="Aperçu de la couverture du livre"
+                />
+              </div>
+              <p v-if="nomFichierCouverture" class="note note--info">
+                {{ nomFichierCouverture }}
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              class="btn btn--primaire btn--bloc"
+              :disabled="enregistrement || categories.length === 0"
             >
-              Retirer l’image
-            </ion-button>
-            <img
-              v-if="couvertureBase64"
-              class="apercu-couverture"
-              :src="couvertureBase64"
-              alt="Aperçu de la couverture du livre"
-            />
-            <ion-text v-if="nomFichierCouverture" color="medium">
-              <p>{{ nomFichierCouverture }}</p>
-            </ion-text>
-          </div>
+              <ion-icon :icon="addCircleOutline" />
+              Ajouter le livre et ses exemplaires
+            </button>
+            <p v-if="categories.length === 0 && !chargement" class="note note--info">
+              Crée d’abord une catégorie pour pouvoir ajouter un livre.
+            </p>
+          </form>
+        </section>
 
-          <ion-select
-            v-model="categorieId"
-            fill="outline"
-            label-placement="stacked"
-            interface="popover"
-          >
-            <span slot="label" class="form-field-label">Catégorie</span>
-            <ion-select-option
-              v-for="categorie in categories"
-              :key="categorie.id"
-              :value="categorie.id"
-            >
-              {{ categorie.data().nom }}
-            </ion-select-option>
-          </ion-select>
+        <p v-if="message" class="note note--ok">{{ message }}</p>
+        <p v-if="erreur" class="note note--erreur">{{ erreur }}</p>
+        <p v-if="erreurChargement" class="note note--erreur">{{ erreurChargement }}</p>
 
-          <ion-input
-            v-model="nombreExemplaires"
-            fill="outline"
-            label-placement="stacked"
-            type="number"
-            :min="1"
-            :max="100"
-          >
-            <span slot="label" class="form-field-label">Nombre d’exemplaires à créer (1–100)</span>
-          </ion-input>
-
-          <ion-button
-            expand="block"
-            :disabled="enregistrement || categories.length === 0"
-            @click="creerLivre"
-          >
-            Ajouter le livre et ses exemplaires
-          </ion-button>
-
-          <ion-text v-if="categories.length === 0 && !chargement" color="medium">
-            <p>Crée d’abord une catégorie pour pouvoir ajouter un livre.</p>
-          </ion-text>
-        </ion-card-content>
-      </ion-card>
-
-      <ion-text v-if="message" color="success"><p>{{ message }}</p></ion-text>
-      <ion-text v-if="erreur" color="danger"><p>{{ erreur }}</p></ion-text>
-      <ion-text v-if="erreurChargement" color="danger">
-        <p>{{ erreurChargement }}</p>
-      </ion-text>
-
-      <div v-if="chargement">
-        <ion-spinner name="crescent" />
-        <ion-text color="medium">Chargement des catégories…</ion-text>
+        <div v-if="chargement" class="etat">
+          <ion-spinner name="crescent" />
+          <span>Chargement des catégories…</span>
+        </div>
       </div>
     </ion-content>
   </ion-page>
@@ -166,24 +140,14 @@ import { ref } from 'vue';
 import {
   IonPage,
   IonHeader,
-  IonToolbar,
-  IonTitle,
   IonButtons,
   IonBackButton,
   IonContent,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardContent,
-  IonInput,
-  IonTextarea,
-  IonSelect,
-  IonSelectOption,
-  IonButton,
-  IonText,
+  IonIcon,
   IonSpinner,
   onIonViewWillEnter,
 } from '@ionic/vue';
+import { addCircleOutline, bookOutline, folderOpenOutline } from 'ionicons/icons';
 import { chargerCategories } from '@/services/catalogue';
 import {
   ajouterCategorie,
@@ -320,7 +284,7 @@ onIonViewWillEnter(chargerCategoriesDisponibles);
 </script>
 
 <style scoped>
-.couverture {
+.couverture-formulaire {
   margin: 1rem 0;
 }
 
@@ -329,10 +293,17 @@ onIonViewWillEnter(chargerCategoriesDisponibles);
 }
 
 .apercu-couverture {
-  display: block;
-  max-width: 160px;
-  max-height: 220px;
+  width: min(100%, 160px);
+  aspect-ratio: 2 / 3;
   margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.apercu-couverture img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
 }
 </style>
