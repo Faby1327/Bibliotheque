@@ -79,6 +79,16 @@
           </button>
         </form>
 
+        <button
+          type="button"
+          class="btn btn--contour btn--bloc"
+          :disabled="chargement"
+          @click="connexionGoogle"
+        >
+          <ion-icon :icon="logoGoogle" />
+          Se connecter avec Google
+        </button>
+
         <button type="button" class="btn btn--contour btn--bloc" @click="basculerMode">
           <ion-icon :icon="mode === 'connexion' ? personAddOutline : logInOutline" />
           {{ mode === 'connexion' ? 'S’inscrire' : 'Se connecter' }}
@@ -100,10 +110,22 @@ import { ref, watch } from 'vue';
 import { FirebaseError } from 'firebase/app';
 import { IonPage, IonContent, IonIcon } from '@ionic/vue';
 import {
-  mail, lockClosed, personOutline, personAddOutline, logInOutline, eyeOutline, eyeOffOutline,
+  mail,
+  lockClosed,
+  personOutline,
+  personAddOutline,
+  logInOutline,
+  eyeOutline,
+  eyeOffOutline,
+  logoGoogle,
 } from 'ionicons/icons';
 import { useRouter } from 'vue-router';
-import { connecter, erreurInitialisationAuth, inscrire } from '@/services/auth';
+import {
+  connecter,
+  connecterAvecGoogle,
+  erreurInitialisationAuth,
+  inscrire,
+} from '@/services/auth';
 
 const router = useRouter();
 const mode = ref<'connexion' | 'inscription'>('connexion');
@@ -153,8 +175,30 @@ function messageErreurAuth(e: unknown): string {
       return "Impossible de contacter Firebase. Vérifie ta connexion Internet.";
     case 'auth/too-many-requests':
       return 'Trop de tentatives. Réessaie un peu plus tard.';
+    case 'auth/popup-closed-by-user':
+      return 'La fenêtre de connexion Google a été fermée avant la fin.';
+    case 'auth/popup-blocked':
+      return 'La fenêtre contextuelle a été bloquée par le navigateur. Autorise les popups puis réessaie.';
+    case 'auth/cancelled-popup-request':
+      return 'Une autre demande de connexion est déjà en cours.';
+    case 'auth/account-exists-with-different-credential':
+      return 'Un compte existe déjà avec cette adresse e-mail et un autre mode de connexion.';
     default:
       return "Firebase n'a pas pu terminer l'authentification.";
+  }
+}
+
+async function connexionGoogle(): Promise<void> {
+  erreur.value = null;
+  chargement.value = true;
+
+  try {
+    await connecterAvecGoogle();
+    await router.replace('/tabs/catalogue');
+  } catch (e: unknown) {
+    erreur.value = messageErreurAuth(e);
+  } finally {
+    chargement.value = false;
   }
 }
 
