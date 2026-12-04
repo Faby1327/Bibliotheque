@@ -1,5 +1,10 @@
+import { Capacitor } from '@capacitor/core';
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import {
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const {
@@ -25,5 +30,7 @@ const firebaseApp = initializeApp({
   appId: VITE_FIREBASE_APP_ID,
 });
 
-export const firebaseAuth = getAuth(firebaseApp);
+export const firebaseAuth = Capacitor.isNativePlatform()
+  ? initializeAuth(firebaseApp, { persistence: indexedDBLocalPersistence })
+  : getAuth(firebaseApp);
 export const firestore = getFirestore(firebaseApp);

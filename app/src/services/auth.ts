@@ -1,8 +1,11 @@
 import { ref } from 'vue';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -60,16 +63,38 @@ export async function connecter(email: string, motDePasse: string): Promise<User
 }
 
 export async function connecterAvecGoogle(): Promise<User> {
-  const fournisseurGoogle = new GoogleAuthProvider();
-  const resultat = await signInWithPopup(firebaseAuth, fournisseurGoogle);
-  utilisateurConnecte.value = resultat.user;
+  let utilisateur: User;
 
-  const nomAffichage = resultat.user.displayName?.trim() || undefined;
-  await initialiserProfilMembre(resultat.user.uid, nomAffichage);
-  return resultat.user;
+  if (Capacitor.isNativePlatform()) {
+    const resultatNatif = await FirebaseAuthentication.signInWithGoogle();
+    const jetonGoogle = resultatNatif.credential?.idToken;
+    if (!jetonGoogle) {
+      throw new Error('Google n’a pas fourni de jeton pour terminer la connexion.');
+    }
+
+    const credential = GoogleAuthProvider.credential(jetonGoogle);
+    const resultatFirebase = await signInWithCredential(firebaseAuth, credential);
+    utilisateur = resultatFirebase.user;
+  } else {
+    const fournisseurGoogle = new GoogleAuthProvider();
+    const resultat = await signInWithPopup(firebaseAuth, fournisseurGoogle);
+    utilisateur = resultat.user;
+  }
+
+  utilisateurConnecte.value = utilisateur;
+  const nomAffichage = utilisateur.displayName?.trim() || undefined;
+  await initialiserProfilMembre(utilisateur.uid, nomAffichage);
+  return utilisateur;
 }
 
 export async function deconnecter(): Promise<void> {
-  await signOut(firebaseAuth);
+  if (Capacitor.isNativePlatform()) {
+    await Promise.all([
+      FirebaseAuthentication.signOut(),
+      signOut(firebaseAuth),
+    ]);
+  } else {
+    await signOut(firebaseAuth);
+  }
   utilisateurConnecte.value = null;
 }
