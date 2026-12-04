@@ -119,12 +119,14 @@
               v-if="role === 'membre' && nombreExemplaires(livre.id) > 0"
               type="button"
               class="btn btn--primaire btn--petit btn--bloc"
-              :disabled="demandesEnCours.has(livre.id) || demandesEnvoyees.has(livre.id)"
+              :disabled="demandesEnCours.has(livre.id) || empruntsActifs.has(livre.id)"
               @click="demander(livre)"
             >
               <ion-icon :icon="sendOutline" />
-              {{ demandesEnvoyees.has(livre.id)
-                ? 'Demande envoyée'
+              {{ empruntsActifs.get(livre.id) === 'en_cours'
+                ? 'Emprunt en cours'
+                : empruntsActifs.has(livre.id)
+                  ? 'Demande en attente'
                 : demandesEnCours.has(livre.id)
                   ? 'Envoi en cours…'
                   : 'Demander un emprunt' }}
@@ -159,7 +161,10 @@ import {
   chargerExemplairesDisponibles,
   chargerLivres,
 } from '@/services/catalogue';
-import { demanderEmprunt } from '@/services/emprunts';
+import {
+  chargerEmpruntsActifsUtilisateur,
+  demanderEmprunt,
+} from '@/services/emprunts';
 import { lireRoleUtilisateur } from '@/services/profil';
 import { utilisateurConnecte } from '@/services/auth';
 import type {
@@ -178,7 +183,7 @@ const role = ref<RoleUtilisateur | null>(null);
 const chargement = ref(true);
 const erreur = ref<string | null>(null);
 const demandesEnCours = ref(new Set<string>());
-const demandesEnvoyees = ref(new Set<string>());
+const empruntsActifs = ref(new Map<string, 'en_attente' | 'en_cours'>());
 const messageDemande = ref('');
 const erreurDemande = ref('');
 const recherche = ref('');
@@ -236,16 +241,19 @@ async function charger(): Promise<void> {
     const uid = utilisateurConnecte.value?.uid;
     if (!uid) throw new Error('Connecte-toi pour consulter le catalogue.');
 
-    const [livresCharges, categoriesChargees, exemplairesCharges, roleCompte] = await Promise.all([
-      chargerLivres(),
-      chargerCategories(),
-      chargerExemplairesDisponibles(),
-      lireRoleUtilisateur(uid),
-    ]);
+    const [livresCharges, categoriesChargees, exemplairesCharges, roleCompte, empruntsCharges] =
+      await Promise.all([
+        chargerLivres(),
+        chargerCategories(),
+        chargerExemplairesDisponibles(),
+        lireRoleUtilisateur(uid),
+        chargerEmpruntsActifsUtilisateur(uid),
+      ]);
     livres.value = livresCharges;
     categories.value = categoriesChargees;
     exemplairesDisponibles.value = exemplairesCharges;
     role.value = roleCompte;
+    empruntsActifs.value = empruntsCharges;
   } catch (cause) {
     erreur.value = cause instanceof Error
       ? cause.message
@@ -256,7 +264,7 @@ async function charger(): Promise<void> {
 }
 
 async function demander(livre: QueryDocumentSnapshot<Livre>): Promise<void> {
-  if (demandesEnCours.value.has(livre.id) || demandesEnvoyees.value.has(livre.id)) return;
+  if (demandesEnCours.value.has(livre.id) || empruntsActifs.value.has(livre.id)) return;
 
   demandesEnCours.value = new Set(demandesEnCours.value).add(livre.id);
   messageDemande.value = '';
@@ -264,7 +272,7 @@ async function demander(livre: QueryDocumentSnapshot<Livre>): Promise<void> {
 
   try {
     await demanderEmprunt(livre.id);
-    demandesEnvoyees.value = new Set(demandesEnvoyees.value).add(livre.id);
+    empruntsActifs.value = new Map(empruntsActifs.value).set(livre.id, 'en_attente');
     messageDemande.value = `Demande envoyée pour « ${livre.data().titre} ».`;
     await charger();
   } catch (cause) {

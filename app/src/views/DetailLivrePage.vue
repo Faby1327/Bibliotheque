@@ -45,12 +45,14 @@
             v-if="role === 'membre'"
             type="button"
             class="btn btn--primaire btn--bloc"
-            :disabled="nombreExemplairesDisponibles === 0 || demandeEnCours || demandeEnvoyee"
+            :disabled="nombreExemplairesDisponibles === 0 || demandeEnCours || statutEmpruntActif !== null"
             @click="demander"
           >
-            {{ demandeEnvoyee
-              ? 'Demande envoyée'
-              : demandeEnCours
+            {{ statutEmpruntActif === 'en_cours'
+              ? 'Emprunt en cours'
+              : statutEmpruntActif === 'en_attente'
+                ? 'Demande en attente'
+                : demandeEnCours
                 ? 'Envoi en cours…'
                 : nombreExemplairesDisponibles === 0
                   ? 'Indisponible'
@@ -81,7 +83,11 @@ import {
   chargerExemplairesDisponibles,
   chargerLivreParId,
 } from '@/services/catalogue';
-import { demanderEmprunt } from '@/services/emprunts';
+import {
+  chargerEmpruntsActifsUtilisateur,
+  demanderEmprunt,
+  type StatutEmpruntActif,
+} from '@/services/emprunts';
 import { utilisateurConnecte } from '@/services/auth';
 import { lireRoleUtilisateur } from '@/services/profil';
 import type { Categorie, Livre, RoleUtilisateur } from '@/models/firestore';
@@ -94,7 +100,7 @@ const nombreExemplairesDisponibles = ref(0);
 const chargement = ref(true);
 const erreur = ref('');
 const demandeEnCours = ref(false);
-const demandeEnvoyee = ref(false);
+const statutEmpruntActif = ref<StatutEmpruntActif | null>(null);
 const messageDemande = ref('');
 const erreurDemande = ref('');
 
@@ -105,7 +111,7 @@ async function charger(): Promise<void> {
   categorie.value = null;
   role.value = null;
   nombreExemplairesDisponibles.value = 0;
-  demandeEnvoyee.value = false;
+  statutEmpruntActif.value = null;
   messageDemande.value = '';
   erreurDemande.value = '';
 
@@ -124,10 +130,11 @@ async function charger(): Promise<void> {
       throw new Error('Ce livre est introuvable.');
     }
 
-    const [categorieChargee, exemplairesCharges, roleCompte] = await Promise.all([
+    const [categorieChargee, exemplairesCharges, roleCompte, empruntsActifs] = await Promise.all([
       chargerCategorieParId(livreCharge.categorieId),
       chargerExemplairesDisponibles(),
       lireRoleUtilisateur(uid),
+      chargerEmpruntsActifsUtilisateur(uid),
     ]);
     livre.value = livreCharge;
     categorie.value = categorieChargee;
@@ -135,6 +142,7 @@ async function charger(): Promise<void> {
       .filter((exemplaire) => exemplaire.data().livreId === id)
       .length;
     role.value = roleCompte;
+    statutEmpruntActif.value = empruntsActifs.get(id) ?? null;
   } catch (cause) {
     erreur.value = cause instanceof Error
       ? cause.message
@@ -150,7 +158,7 @@ async function demander(): Promise<void> {
     || role.value !== 'membre'
     || nombreExemplairesDisponibles.value === 0
     || demandeEnCours.value
-    || demandeEnvoyee.value
+    || statutEmpruntActif.value !== null
   ) {
     return;
   }
@@ -165,7 +173,7 @@ async function demander(): Promise<void> {
   try {
     await demanderEmprunt(livreId);
     nombreExemplairesDisponibles.value -= 1;
-    demandeEnvoyee.value = true;
+    statutEmpruntActif.value = 'en_attente';
     messageDemande.value = `Demande envoyée pour « ${livre.value.titre} ».`;
   } catch (cause) {
     erreurDemande.value = cause instanceof Error

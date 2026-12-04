@@ -13,6 +13,8 @@ import type { StatutEmprunt } from '@/models/firestore';
 const referenceEmprunts = collectionsFirestore.emprunts;
 const referenceExemplaires = collectionsFirestore.exemplaires;
 
+export type StatutEmpruntActif = Extract<StatutEmprunt, 'en_attente' | 'en_cours'>;
+
 export async function demanderEmprunt(livreId: string): Promise<void> {
   const utilisateur = firebaseAuth.currentUser;
   if (!utilisateur) {
@@ -183,4 +185,23 @@ export async function retournerEmprunt(empruntId: string): Promise<void> {
 export async function chargerEmpruntsUtilisateur(uid: string) {
   return getDocs(query(referenceEmprunts, where('utilisateurId', '==', uid)))
     .then((resultat) => resultat.docs);
+}
+
+export async function chargerEmpruntsActifsUtilisateur(
+  uid: string,
+): Promise<Map<string, StatutEmpruntActif>> {
+  const emprunts = await chargerEmpruntsUtilisateur(uid);
+  const statuts = new Map<string, StatutEmpruntActif>();
+
+  for (const documentEmprunt of emprunts) {
+    const emprunt = documentEmprunt.data();
+    if (emprunt.statut !== 'en_attente' && emprunt.statut !== 'en_cours') continue;
+
+    const statutExistant = statuts.get(emprunt.livreId);
+    if (emprunt.statut === 'en_cours' || !statutExistant) {
+      statuts.set(emprunt.livreId, emprunt.statut);
+    }
+  }
+
+  return statuts;
 }
